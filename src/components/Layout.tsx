@@ -3,6 +3,7 @@ import {
   LayoutDashboard, PenSquare, Calendar, Plug, BarChart3, LogOut,
 } from "lucide-react";
 import { clearToken } from "../lib/api";
+import SiteLogo from "./SiteLogo";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -17,7 +18,9 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen">
       <aside className="flex w-60 flex-col border-r border-neutral-200 bg-white p-4">
-        <div className="mb-8 px-2 text-lg font-bold">Social Suite</div>
+        <div className="mb-8 px-2">
+          <SiteLogo size="md" />
+        </div>
         <nav className="space-y-1">
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink

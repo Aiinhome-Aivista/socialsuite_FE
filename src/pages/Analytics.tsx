@@ -1,15 +1,45 @@
-import { useEffect, useState } from "react";
-import { TrendingUp, Users, Heart, Eye, BarChart3, Activity } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { TrendingUp, Users, Heart, Eye, BarChart3, Activity, ChevronRight } from "lucide-react";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
+import AccountBreakdownDrawer from "../components/AccountBreakdownDrawer";
 
 export default function Analytics() {
   const orgId = useOrg();
   const [data, setData] = useState<any>(null);
+  const [selectedAccount, setSelectedAccount] = useState<any>(null);
+  const [breakdownData, setBreakdownData] = useState<any>(null);
+  const [breakdownLoading, setBreakdownLoading] = useState(false);
+  const [breakdownError, setBreakdownError] = useState<string | null>(null);
 
   useEffect(() => {
     if (orgId) api.analyticsSummary(orgId).then(setData).catch(() => {});
   }, [orgId]);
+
+  const loadBreakdown = useCallback(
+    async (account: any) => {
+      if (!orgId || !account) return;
+      setSelectedAccount(account);
+      setBreakdownData(null);
+      setBreakdownError(null);
+      setBreakdownLoading(true);
+      try {
+        const res = await api.accountBreakdown(account.account_id, orgId);
+        setBreakdownData(res);
+      } catch (err: any) {
+        setBreakdownError(err?.message || "Failed to load account breakdown");
+      } finally {
+        setBreakdownLoading(false);
+      }
+    },
+    [orgId]
+  );
+
+  const closeDrawer = () => {
+    setSelectedAccount(null);
+    setBreakdownData(null);
+    setBreakdownError(null);
+  };
 
   const accounts = data?.accounts || [];
   
@@ -92,6 +122,9 @@ export default function Analytics() {
             <Activity className="w-5 h-5 text-indigo-500" />
             Account Breakdown
           </h2>
+          <span className="text-xs text-gray-400 font-medium">
+            Click an account for post breakdown &amp; AI suggestions
+          </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
@@ -101,14 +134,21 @@ export default function Analytics() {
                 <th className="px-6 py-4">Platform</th>
                 <th className="px-6 py-4 text-right">Followers</th>
                 <th className="px-6 py-4 text-right">Likes</th>
-                <th className="px-6 py-4 text-right rounded-tr-xl">Impressions</th>
+                <th className="px-6 py-4 text-right">Impressions</th>
+                <th className="px-6 py-4 rounded-tr-xl text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100/50">
               {accounts.map((a: any) => (
-                <tr key={a.account_id} className="hover:bg-indigo-50/30 transition-colors duration-150">
+                <tr
+                  key={a.account_id}
+                  onClick={() => loadBreakdown(a)}
+                  className="hover:bg-indigo-50/40 transition-colors duration-150 cursor-pointer group"
+                >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-semibold text-gray-900">{a.display_name}</div>
+                    <div className="font-semibold text-gray-900 group-hover:text-indigo-700 transition-colors">
+                      {a.display_name}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize shadow-sm border border-gray-200/50">
@@ -124,11 +164,17 @@ export default function Analytics() {
                   <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-700">
                     {(a.impressions || 0).toLocaleString()}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 opacity-70 group-hover:opacity-100 transition-opacity">
+                      View
+                      <ChevronRight className="w-4 h-4" />
+                    </span>
+                  </td>
                 </tr>
               ))}
               {!accounts.length && (
                 <tr>
-                  <td className="px-6 py-12 text-center text-gray-400" colSpan={5}>
+                  <td className="px-6 py-12 text-center text-gray-400" colSpan={6}>
                     <div className="flex flex-col items-center justify-center gap-3">
                       <BarChart3 className="w-10 h-10 text-gray-300" />
                       <p className="text-base font-medium text-gray-500">No analytics data available yet</p>
@@ -141,6 +187,16 @@ export default function Analytics() {
           </table>
         </div>
       </div>
+
+      <AccountBreakdownDrawer
+        open={Boolean(selectedAccount)}
+        account={selectedAccount}
+        data={breakdownData}
+        loading={breakdownLoading}
+        error={breakdownError}
+        onClose={closeDrawer}
+        onRetry={() => selectedAccount && loadBreakdown(selectedAccount)}
+      />
     </div>
   );
 }

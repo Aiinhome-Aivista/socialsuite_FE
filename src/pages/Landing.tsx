@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Sparkles, ArrowRight, Activity, Globe, Zap } from "lucide-react";
+import { ArrowRight, Activity, Globe, Zap } from "lucide-react";
 import { getToken } from "../lib/api";
+import SiteLogo from "../components/SiteLogo";
 
 export default function Landing() {
   const isLoggedIn = !!getToken();
@@ -13,12 +14,7 @@ export default function Landing() {
 
       {/* Navigation */}
       <nav className="relative z-10 max-w-7xl mx-auto px-6 py-6 flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-500">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/30">
-            <Sparkles className="h-6 w-6 text-white" />
-          </div>
-          <span className="text-xl font-extrabold tracking-tight text-gray-900">SocialSuite</span>
-        </div>
+        <SiteLogo size="md" />
         <div>
           {isLoggedIn ? (
             <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-gray-700 shadow-sm border border-gray-200 transition-all hover:bg-gray-50 hover:shadow-md hover:scale-105">

@@ -25,10 +25,33 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new Error("Request timed out. Please check if the backend server is running.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  if (res.status === 401) {
+    clearToken();
+    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      window.location.href = "/login";
+    }
+    throw new Error("Session expired. Please sign in again.");
+  }
+
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
     throw new Error((detail as any).detail || `Request failed: ${res.status}`);
@@ -114,4 +137,6 @@ export const api = {
     }),
 
   analyticsSummary: (orgId: number) => request<any>(`/analytics/summary?org_id=${orgId}`),
+  accountBreakdown: (accountId: number, orgId: number) =>
+    request<any>(`/analytics/accounts/${accountId}/breakdown?org_id=${orgId}`),
 };
