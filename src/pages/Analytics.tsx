@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { TrendingUp, Users, Heart, Eye, BarChart3, Activity, Send } from "lucide-react";
+import { TrendingUp, Users, Heart, Eye, BarChart3, Activity, Send, ChevronRight } from "lucide-react";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
+import AccountBreakdownDrawer from "../components/AccountBreakdownDrawer";
 
 export default function Analytics() {
   const orgId = useOrg();
   const [data, setData] = useState<any>(null);
+  const [selectedAccount, setSelectedAccount] = useState<any>(null);
 
   useEffect(() => {
     if (orgId) api.analyticsSummary(orgId).then(setData).catch(() => { });
@@ -108,6 +110,11 @@ export default function Analytics() {
             <Activity className="w-5 h-5 text-indigo-500" />
             Account Breakdown
           </h2>
+          {accounts.length > 0 && (
+            <span className="text-xs text-gray-500 font-medium">
+              Click an account to view post breakdown &amp; growth suggestions
+            </span>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
@@ -118,14 +125,21 @@ export default function Analytics() {
                 <th className="px-6 py-4 text-right">Posts</th>
                 <th className="px-6 py-4 text-right">Followers</th>
                 <th className="px-6 py-4 text-right">Likes</th>
-                <th className="px-6 py-4 text-right rounded-tr-xl">Impressions</th>
+                <th className="px-6 py-4 text-right">Impressions</th>
+                <th className="px-4 py-4 rounded-tr-xl"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100/50">
               {accounts.map((a: any) => (
-                <tr key={a.account_id} className="hover:bg-indigo-50/30 transition-colors duration-150">
+                <tr
+                  key={a.account_id}
+                  onClick={() => setSelectedAccount(a)}
+                  className="hover:bg-indigo-50/50 transition-colors duration-150 cursor-pointer group"
+                >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-semibold text-gray-900">{a.display_name}</div>
+                    <div className="font-semibold text-gray-900 group-hover:text-indigo-700 transition-colors">
+                      {a.display_name}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize shadow-sm border border-gray-200/50">
@@ -144,11 +158,14 @@ export default function Analytics() {
                   <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-700">
                     {(a.impressions || 0).toLocaleString()}
                   </td>
+                  <td className="px-4 py-4 whitespace-nowrap text-right text-gray-400 group-hover:text-indigo-600 transition-colors">
+                    <ChevronRight className="w-4 h-4 inline" />
+                  </td>
                 </tr>
               ))}
               {!accounts.length && (
                 <tr>
-                  <td className="px-6 py-12 text-center text-gray-400" colSpan={6}>
+                  <td className="px-6 py-12 text-center text-gray-400" colSpan={7}>
                     <div className="flex flex-col items-center justify-center gap-3">
                       <BarChart3 className="w-10 h-10 text-gray-300" />
                       <p className="text-base font-medium text-gray-500">No analytics data available yet</p>
@@ -161,6 +178,12 @@ export default function Analytics() {
           </table>
         </div>
       </div>
+
+      <AccountBreakdownDrawer
+        account={selectedAccount}
+        orgId={orgId}
+        onClose={() => setSelectedAccount(null)}
+      />
     </div>
   );
 }

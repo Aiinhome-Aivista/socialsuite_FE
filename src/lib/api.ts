@@ -119,4 +119,10 @@ export const api = {
     request<any>(`/posts/${postId}`, { method: "DELETE" }),
 
   analyticsSummary: (orgId: number) => request<any>(`/analytics/summary?org_id=${orgId}`),
+  accountBreakdown: (accountId: number, orgId: number, days: number = 7) =>
+    request<any>(`/analytics/accounts/${accountId}/breakdown?org_id=${orgId}&days=${days}`),
+  accountSuggestions: (accountId: number, orgId: number, days: number = 7) =>
+    request<any>(`/analytics/accounts/${accountId}/suggestions?org_id=${orgId}&days=${days}`, {
+      method: "POST",
+    }),
 };
