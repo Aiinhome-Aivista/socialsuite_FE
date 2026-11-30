@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   CreditCard,
   Cpu,
+  KeyRound,
 } from "lucide-react";
 import { getAdminToken, clearAdminToken, adminApi } from "../../lib/api";
 import AdminLoader from "./AdminLoader";
@@ -22,6 +23,7 @@ const navItems = [
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/posts", label: "Posts & Queue", icon: Send },
   { to: "/admin/social-accounts", label: "Social Accounts", icon: Plug },
+  { to: "/admin/platform-credentials", label: "OAuth Credentials", icon: KeyRound },
   { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
   { to: "/admin/llm", label: "LLM Config", icon: Cpu },
 ];
@@ -74,6 +76,7 @@ export default function AdminLayout() {
     if (location.pathname.startsWith("/admin/users")) return "User Management";
     if (location.pathname.startsWith("/admin/posts")) return "Posts & Queue Monitor";
     if (location.pathname.startsWith("/admin/social-accounts")) return "Connected Social Accounts";
+    if (location.pathname.startsWith("/admin/platform-credentials")) return "Social & OAuth Platform Credentials";
     if (location.pathname.startsWith("/admin/subscriptions")) return "Subscriptions & Monetization";
     if (location.pathname.startsWith("/admin/llm")) return "LLM & AI Engine Connection";
     return "Admin Console";

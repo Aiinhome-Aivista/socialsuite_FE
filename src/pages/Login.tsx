@@ -53,6 +53,21 @@ export default function Login() {
   const [captchaCode, setCaptchaCode] = useState("");
   const [captchaInput, setCaptchaInput] = useState("");
 
+  // Dynamic Google Client ID from database
+  const [googleClientId, setGoogleClientId] = useState<string>(
+    () => import.meta.env.VITE_GOOGLE_CLIENT_ID || ""
+  );
+
+  useEffect(() => {
+    api.getPublicAuthConfig()
+      .then((res) => {
+        if (res.google_client_id) {
+          setGoogleClientId(res.google_client_id);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   function generateCaptcha() {
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     let result = '';
@@ -148,7 +163,7 @@ export default function Login() {
   const inputError = `${inputBase} border-2 border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10`;
 
   return (
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ""}>
+    <GoogleOAuthProvider clientId={googleClientId || "disabled"}>
       <div className="min-h-screen bg-neutral-50 overflow-hidden relative font-sans flex items-center justify-center p-4">
         {/* Background Orbs */}
         <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-500/20 rounded-full blur-[120px] -translate-y-1/2 pointer-events-none"></div>

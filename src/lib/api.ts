@@ -93,6 +93,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  getPublicAuthConfig: () =>
+    request<{ google_client_id: string; is_google_auth_enabled: boolean }>("/auth/public-config"),
   me: () => request<any>("/auth/me"),
 
   listConnectors: (orgId: number) => request<any[]>(`/connectors?org_id=${orgId}`),
@@ -243,5 +245,33 @@ export const adminApi = {
   deleteLLMConnection: (connId: number) =>
     adminRequest<any>(`/admin/llm/connections/${connId}`, {
       method: "DELETE",
+    }),
+  getPlatformConfigs: () =>
+    adminRequest<any[]>("/admin/platforms/configs"),
+  updatePlatformConfig: (
+    platform: string,
+    data: {
+      client_id: string;
+      client_secret?: string;
+      redirect_uri?: string;
+      extra?: any;
+      is_active?: boolean;
+    }
+  ) =>
+    adminRequest<any>(`/admin/platforms/configs/${platform}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  togglePlatformConfig: (platform: string) =>
+    adminRequest<any>(`/admin/platforms/configs/${platform}/toggle`, {
+      method: "POST",
+    }),
+  testPlatformConfig: (platform: string) =>
+    adminRequest<any>(`/admin/platforms/configs/${platform}/test`, {
+      method: "POST",
+    }),
+  seedPlatformConfigs: () =>
+    adminRequest<any>("/admin/platforms/configs/seed-from-env", {
+      method: "POST",
     }),
 };

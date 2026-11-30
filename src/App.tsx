@@ -25,6 +25,7 @@ import AdminPosts from "./pages/admin/AdminPosts";
 import AdminSocialAccounts from "./pages/admin/AdminSocialAccounts";
 import AdminSubscriptions from "./pages/admin/AdminSubscriptions";
 import AdminLLM from "./pages/admin/AdminLLM";
+import AdminPlatformConfigs from "./pages/admin/AdminPlatformConfigs";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="posts" element={<AdminPosts />} />
           <Route path="social-accounts" element={<AdminSocialAccounts />} />
+          <Route path="platform-credentials" element={<AdminPlatformConfigs />} />
           <Route path="subscriptions" element={<AdminSubscriptions />} />
           <Route path="llm" element={<AdminLLM />} />
         </Route>
