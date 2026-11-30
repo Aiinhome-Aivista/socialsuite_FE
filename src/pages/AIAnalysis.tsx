@@ -3,6 +3,7 @@ import {
   Sparkles, TrendingUp, Youtube, Twitter, Instagram, Facebook,
   Linkedin, RefreshCw, ChevronRight, CheckCircle2, ChevronDown, Activity, AlertCircle, Calendar
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
 
@@ -52,7 +53,10 @@ export default function AIAnalysis() {
         demographics: account.demographics || {}
       });
       setAnalysisResults(prev => ({ ...prev, [account.account_id]: result }));
-    } catch (err) {
+      toast.success("AI Growth Analysis generated successfully!");
+    } catch (err: any) {
+      const msg = err.message || "AI Analysis failed";
+      toast.error(msg);
       console.error("AI Analysis failed:", err);
     } finally {
       setAnalyzing(false);

@@ -15,6 +15,43 @@ export function clearToken() {
   localStorage.removeItem("token");
 }
 
+export function getAdminToken(): string | null {
+  return localStorage.getItem("admin_token");
+}
+
+export function setAdminToken(t: string) {
+  localStorage.setItem("admin_token", t);
+}
+
+export function clearAdminToken() {
+  localStorage.removeItem("admin_token");
+}
+
+async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getAdminToken();
+
+  const isFormData = options.body instanceof FormData;
+  const headers: HeadersInit = {
+    ...(!isFormData && options.body ? { "Content-Type": "application/json" } : {}),
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  const res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers,
+  });
+  if (!res.ok) {
+    if (res.status === 401 && !path.includes("/admin/login")) {
+      clearAdminToken();
+      window.location.href = "/admin/login";
+    }
+    const detail = await res.json().catch(() => ({}));
+    throw new Error((detail as any).detail || `Request failed: ${res.status}`);
+  }
+  return res.json();
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
 
@@ -30,6 +67,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers,
   });
   if (!res.ok) {
+    if (res.status === 401 && !path.includes("/admin/login")) {
+      clearAdminToken();
+      window.location.href = "/admin/login";
+    }
     const detail = await res.json().catch(() => ({}));
     throw new Error((detail as any).detail || `Request failed: ${res.status}`);
   }
@@ -119,4 +160,82 @@ export const api = {
     request<any>(`/posts/${postId}`, { method: "DELETE" }),
 
   analyticsSummary: (orgId: number) => request<any>(`/analytics/summary?org_id=${orgId}`),
+};
+
+export const adminApi = {
+  login: (data: { email: string; password: string }) =>
+    adminRequest<{ access_token: string; user: any }>("/admin/login", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  me: () => adminRequest<any>("/admin/me"),
+  overview: () => adminRequest<any>("/admin/overview"),
+  listUsers: (params?: { search?: string; limit?: number; skip?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.search) query.append("search", params.search);
+    if (params?.limit !== undefined) query.append("limit", String(params.limit));
+    if (params?.skip !== undefined) query.append("skip", String(params.skip));
+    const qs = query.toString();
+    return adminRequest<{ total: number; items: any[] }>(`/admin/users${qs ? `?${qs}` : ""}`);
+  },
+  toggleUserStatus: (userId: number, is_active: boolean) =>
+    adminRequest<any>(`/admin/users/${userId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    }),
+  resetUserPassword: (userId: number, new_password: string) =>
+    adminRequest<any>(`/admin/users/${userId}/reset-password`, {
+      method: "POST",
+      body: JSON.stringify({ new_password }),
+    }),
+  deleteUser: (userId: number) =>
+    adminRequest<any>(`/admin/users/${userId}`, { method: "DELETE" }),
+  listPosts: (params?: { status?: string; user_id?: number; search?: string; limit?: number; skip?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.status && params.status !== "all") query.append("status", params.status);
+    if (params?.user_id) query.append("user_id", String(params.user_id));
+    if (params?.search) query.append("search", params.search);
+    if (params?.limit !== undefined) query.append("limit", String(params.limit));
+    if (params?.skip !== undefined) query.append("skip", String(params.skip));
+    const qs = query.toString();
+    return adminRequest<{ total: number; items: any[] }>(`/admin/posts${qs ? `?${qs}` : ""}`);
+  },
+  retryTarget: (targetId: number) =>
+    adminRequest<any>(`/admin/posts/targets/${targetId}/retry`, { method: "POST" }),
+  retryPost: (postId: number) =>
+    adminRequest<any>(`/admin/posts/${postId}/retry`, { method: "POST" }),
+  deletePost: (postId: number) =>
+    adminRequest<any>(`/admin/posts/${postId}`, { method: "DELETE" }),
+  listSocialAccounts: (params?: { platform?: string; status?: string; search?: string; limit?: number; skip?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.platform && params.platform !== "all") query.append("platform", params.platform);
+    if (params?.status && params.status !== "all") query.append("status", params.status);
+    if (params?.search) query.append("search", params.search);
+    if (params?.limit !== undefined) query.append("limit", String(params.limit));
+    if (params?.skip !== undefined) query.append("skip", String(params.skip));
+    const qs = query.toString();
+    return adminRequest<{ total: number; items: any[] }>(`/admin/social-accounts${qs ? `?${qs}` : ""}`);
+  },
+  deleteSocialAccount: (accountId: number) =>
+    adminRequest<any>(`/admin/social-accounts/${accountId}`, { method: "DELETE" }),
+  getLLMConfig: () => adminRequest<any>("/admin/llm/status"),
+  getLLMStatus: () => adminRequest<any>("/admin/llm/status"),
+  testLLMConnection: (data: { provider: string; model: string; api_key?: string; base_url?: string }) =>
+    adminRequest<any>("/admin/llm/test-connection", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  connectLLM: (data: { provider: string; model: string; api_key?: string; base_url?: string }) =>
+    adminRequest<any>("/admin/llm/connect", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  disconnectLLM: () =>
+    adminRequest<any>("/admin/llm/disconnect", {
+      method: "POST",
+    }),
+  deleteLLMConnection: (connId: number) =>
+    adminRequest<any>(`/admin/llm/connections/${connId}`, {
+      method: "DELETE",
+    }),
 };

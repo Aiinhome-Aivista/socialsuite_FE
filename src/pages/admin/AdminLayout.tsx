@@ -1,0 +1,268 @@
+import { useState, useEffect } from "react";
+import { NavLink, Outlet, useNavigate, useLocation, Navigate, Link } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Users,
+  Send,
+  Plug,
+  LogOut,
+  ShieldCheck,
+  ExternalLink,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  CreditCard,
+  Cpu,
+} from "lucide-react";
+import { getAdminToken, clearAdminToken, adminApi } from "../../lib/api";
+import AdminLoader from "./AdminLoader";
+
+const navItems = [
+  { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+  { to: "/admin/users", label: "Users", icon: Users },
+  { to: "/admin/posts", label: "Posts & Queue", icon: Send },
+  { to: "/admin/social-accounts", label: "Social Accounts", icon: Plug },
+  { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+  { to: "/admin/llm", label: "LLM Config", icon: Cpu },
+];
+
+export default function AdminLayout() {
+  const token = getAdminToken();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [adminUser, setAdminUser] = useState<any>(null);
+  const [collapsed, setCollapsed] = useState(() => {
+    return localStorage.getItem("admin_sidebar_collapsed") === "true";
+  });
+
+  useEffect(() => {
+    if (!token) return;
+    adminApi
+      .me()
+      .then((user) => setAdminUser(user))
+      .catch(() => {
+        clearAdminToken();
+        navigate("/admin/login");
+      });
+  }, [token, navigate]);
+
+  function toggleSidebar() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem("admin_sidebar_collapsed", String(next));
+      return next;
+    });
+  }
+
+  if (!token) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  if (!adminUser) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-neutral-50">
+        <AdminLoader
+          message="Authenticating Administrator..."
+          subtext="Verifying admin credentials and security permissions"
+        />
+      </div>
+    );
+  }
+
+  const getPageTitle = () => {
+    if (location.pathname === "/admin") return "Platform Overview";
+    if (location.pathname.startsWith("/admin/users")) return "User Management";
+    if (location.pathname.startsWith("/admin/posts")) return "Posts & Queue Monitor";
+    if (location.pathname.startsWith("/admin/social-accounts")) return "Connected Social Accounts";
+    if (location.pathname.startsWith("/admin/subscriptions")) return "Subscriptions & Monetization";
+    if (location.pathname.startsWith("/admin/llm")) return "LLM & AI Engine Connection";
+    return "Admin Console";
+  };
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-neutral-50 font-sans text-neutral-900">
+      {/* Sidebar */}
+      <aside
+        className={`flex flex-col border-r border-neutral-200 bg-white shrink-0 shadow-sm z-20 transition-all duration-300 ease-in-out ${
+          collapsed ? "w-20 p-3" : "w-64 p-4"
+        }`}
+      >
+        {/* Brand Header (Clean, no redundant toggle icon) */}
+        <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
+          <Link to="/admin" className="flex items-center gap-3 overflow-hidden" title="Social Suite Admin">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200 shrink-0">
+              <ShieldCheck size={20} />
+            </div>
+            {!collapsed && (
+              <div className="overflow-hidden">
+                <span className="text-base font-bold text-neutral-900 tracking-tight block truncate">
+                  Social Suite
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
+                  Admin Panel
+                </span>
+              </div>
+            )}
+          </Link>
+        </div>
+
+        {/* Navigation Category Label */}
+        {!collapsed && (
+          <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2">
+            Management
+          </div>
+        )}
+
+        {/* Navigation Items */}
+        <nav className="flex-1 space-y-1.5 overflow-y-auto custom-scrollbar">
+          {navItems.map(({ to, label, icon: Icon, exact }) => {
+            const isActive = exact
+              ? location.pathname === to
+              : location.pathname.startsWith(to);
+
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                title={collapsed ? label : undefined}
+                className={`group flex items-center rounded-xl transition-all duration-200 ${
+                  collapsed
+                    ? "justify-center p-3"
+                    : "justify-between px-3.5 py-2.5"
+                } ${
+                  isActive
+                    ? "bg-indigo-50 text-indigo-700 shadow-sm font-semibold"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Icon
+                    size={20}
+                    className={`shrink-0 transition-colors ${
+                      isActive ? "text-indigo-600" : "text-neutral-400 group-hover:text-neutral-600"
+                    }`}
+                  />
+                  {!collapsed && <span className="text-sm font-medium">{label}</span>}
+                </div>
+                {!collapsed && isActive && (
+                  <ChevronRight size={15} className="text-indigo-500 opacity-80" />
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        {/* Bottom controls */}
+        <div className="mt-4 pt-4 border-t border-neutral-100 space-y-2">
+          {/* Quick link to main app */}
+          <a
+            href="/dashboard"
+            target="_blank"
+            rel="noreferrer"
+            title="Open Main App (Client View)"
+            className={`flex items-center rounded-xl text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors ${
+              collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2 text-xs font-semibold"
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <ExternalLink size={16} className="text-neutral-400 shrink-0" />
+              {!collapsed && <span>Open Main App</span>}
+            </span>
+            {!collapsed && (
+              <span className="text-[10px] text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200">
+                Client
+              </span>
+            )}
+          </a>
+
+          {/* Admin User Card */}
+          <div
+            className={`rounded-xl bg-neutral-50 border border-neutral-200 flex items-center ${
+              collapsed ? "justify-center p-2" : "justify-between p-2.5"
+            }`}
+          >
+            <div className="flex items-center gap-2.5 overflow-hidden" title={adminUser?.email || "Administrator"}>
+              <div className="h-8 w-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm shadow-indigo-200">
+                A
+              </div>
+              {!collapsed && (
+                <div className="overflow-hidden">
+                  <div className="text-xs font-bold text-neutral-900 truncate">
+                    {adminUser?.full_name || "Administrator"}
+                  </div>
+                  <div className="text-[11px] text-neutral-500 truncate">
+                    {adminUser?.email || "admin@socialsuite.com"}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!collapsed && (
+              <button
+                onClick={() => {
+                  clearAdminToken();
+                  navigate("/admin/login");
+                }}
+                title="Sign Out"
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut size={16} />
+              </button>
+            )}
+          </div>
+
+          {/* Collapsed Sign Out Button */}
+          {collapsed && (
+            <div className="flex justify-center">
+              <button
+                onClick={() => {
+                  clearAdminToken();
+                  navigate("/admin/login");
+                }}
+                title="Sign Out"
+                className="p-2 rounded-xl text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex flex-1 flex-col overflow-hidden bg-neutral-50">
+        {/* Top Header - Single Professional Toggle */}
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-200 bg-white/80 backdrop-blur-md px-6 sticky top-0 z-10 shadow-sm">
+          <div className="flex items-center gap-3">
+            {/* The ONE professional toggle button */}
+            <button
+              onClick={toggleSidebar}
+              className="p-2 rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200/80 transition-all shadow-xs active:scale-95"
+              title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            >
+              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </button>
+
+            <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
+
+            <h2 className="text-base font-bold text-neutral-900 tracking-tight">
+              {getPageTitle()}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Database & API Connected
+            </div>
+          </div>
+        </header>
+
+        {/* Scrollable View */}
+        <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

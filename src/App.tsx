@@ -16,6 +16,16 @@ import PrivacyPolicy from "./pages/Privacypolicy";
 import Terms from "./pages/Terms";
 import CookiePolicy from "./pages/Cookiepolicy";
 
+// Admin Panel pages
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminPosts from "./pages/admin/AdminPosts";
+import AdminSocialAccounts from "./pages/admin/AdminSocialAccounts";
+import AdminSubscriptions from "./pages/admin/AdminSubscriptions";
+import AdminLLM from "./pages/admin/AdminLLM";
+
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -41,6 +51,17 @@ export default function App() {
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/cookie-policy" element={<CookiePolicy />} />
+
+        {/* Admin Portal Routes */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminOverview />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="posts" element={<AdminPosts />} />
+          <Route path="social-accounts" element={<AdminSocialAccounts />} />
+          <Route path="subscriptions" element={<AdminSubscriptions />} />
+          <Route path="llm" element={<AdminLLM />} />
+        </Route>
         <Route
           element={
             <RequireAuth>
