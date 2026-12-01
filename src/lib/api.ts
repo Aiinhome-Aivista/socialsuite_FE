@@ -184,6 +184,29 @@ export const adminApi = {
       body: JSON.stringify(data),
     }),
   me: () => adminRequest<any>("/admin/me"),
+  health: async (): Promise<{ api: boolean; database: boolean }> => {
+    const token = getAdminToken();
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(`${BASE}/admin/health`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        return { api: false, database: false };
+      }
+      const data = await res.json();
+      return {
+        api: Boolean(data?.api),
+        database: Boolean(data?.database),
+      };
+    } catch {
+      return { api: false, database: false };
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  },
   overview: () => adminRequest<any>("/admin/overview"),
   listUsers: (params?: { search?: string; limit?: number; skip?: number }) => {
     const query = new URLSearchParams();

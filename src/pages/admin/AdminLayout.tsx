@@ -27,11 +27,40 @@ const navItems = [
   { to: "/admin/llm", label: "LLM Config", icon: Cpu },
 ];
 
+type ConnectionStatus = "checking" | "connected" | "db_disconnected" | "disconnected";
+
+const CONNECTION_BADGE: Record<
+  ConnectionStatus,
+  { container: string; dot: string; label: string }
+> = {
+  checking: {
+    container: "text-neutral-600 bg-neutral-100 border-neutral-200",
+    dot: "bg-neutral-400 animate-pulse",
+    label: "Checking Connection...",
+  },
+  connected: {
+    container: "text-emerald-700 bg-emerald-50 border-emerald-200",
+    dot: "bg-emerald-500 animate-pulse",
+    label: "Database & API Connected",
+  },
+  db_disconnected: {
+    container: "text-amber-700 bg-amber-50 border-amber-200",
+    dot: "bg-amber-500 animate-pulse",
+    label: "API Connected • DB Disconnected",
+  },
+  disconnected: {
+    container: "text-red-700 bg-red-50 border-red-200",
+    dot: "bg-red-500",
+    label: "API & Database Disconnected",
+  },
+};
+
 export default function AdminLayout() {
   const token = getAdminToken();
   const navigate = useNavigate();
   const location = useLocation();
   const [adminUser, setAdminUser] = useState<any>(null);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("checking");
   const [collapsed, setCollapsed] = useState(() => {
     return localStorage.getItem("admin_sidebar_collapsed") === "true";
   });
@@ -46,6 +75,42 @@ export default function AdminLayout() {
         navigate("/admin/login");
       });
   }, [token, navigate]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    const checkHealth = async () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        if (!cancelled) setConnectionStatus("disconnected");
+        return;
+      }
+      const res = await adminApi.health();
+      if (cancelled) return;
+      if (res.api && res.database) {
+        setConnectionStatus("connected");
+      } else if (res.api && !res.database) {
+        setConnectionStatus("db_disconnected");
+      } else {
+        setConnectionStatus("disconnected");
+      }
+    };
+
+    checkHealth();
+    const intervalId = window.setInterval(checkHealth, 30000);
+    const handleOffline = () => {
+      if (!cancelled) setConnectionStatus("disconnected");
+    };
+    window.addEventListener("online", checkHealth);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("online", checkHealth);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [token]);
 
   function toggleSidebar() {
     setCollapsed((prev) => {
@@ -251,9 +316,11 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Database & API Connected
+            <div
+              className={`flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${CONNECTION_BADGE[connectionStatus].container}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${CONNECTION_BADGE[connectionStatus].dot}`}></span>
+              {CONNECTION_BADGE[connectionStatus].label}
             </div>
           </div>
         </header>
