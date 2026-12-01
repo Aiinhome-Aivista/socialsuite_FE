@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Mail, Lock, Building, ArrowRight, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { Mail, Lock, ArrowRight, AlertCircle, ArrowLeft } from "lucide-react";
 import toast from "react-hot-toast";
 import { api, setToken } from "../lib/api";
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import SecurityCaptcha, { generateCaptchaCode, validateCaptcha } from "../components/SecurityCaptcha";
 
 // --- Validation helpers ---
 function validateEmail(email: string): string {
@@ -22,12 +23,6 @@ function validatePassword(password: string, isRegister: boolean): string {
     if (!/[0-9]/.test(password)) return "Password must include a number.";
     if (!/[^A-Za-z0-9]/.test(password)) return "Password must include a special character.";
   }
-  return "";
-}
-
-function validateCaptcha(input: string, code: string): string {
-  if (!input) return "Security code is required.";
-  if (input !== code) return "Incorrect security code.";
   return "";
 }
 
@@ -65,12 +60,7 @@ export default function Login() {
   }, []);
 
   function generateCaptcha() {
-    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-    for (let i = 0; i < 6; i++) {
-      result += characters.charAt(Math.floor(Math.random() * characters.length));
-    }
-    setCaptchaCode(result);
+    setCaptchaCode(generateCaptchaCode());
     setCaptchaInput("");
     setCaptchaError("");
     setCaptchaTouched(false);
@@ -231,47 +221,19 @@ export default function Login() {
               </div>
 
               {/* Captcha Field */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Security Code</label>
-                
-                <div className="flex gap-3 mb-3">
-                  <div className="flex-1 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl flex items-center justify-center relative overflow-hidden select-none border border-gray-300 shadow-inner h-11">
-                    {/* Captcha Noise Background */}
-                    <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '10px 10px' }}></div>
-                    {/* Captcha Text */}
-                    <span className="text-2xl font-bold tracking-[0.3em] text-gray-700 italic relative z-10" style={{ textDecoration: 'line-through decoration-gray-400 decoration-2' }}>
-                      {captchaCode}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={generateCaptcha}
-                    className="h-11 px-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors shadow-sm flex items-center justify-center"
-                    title="Refresh Captcha"
-                  >
-                    <RefreshCw className="w-5 h-5 text-gray-500" />
-                  </button>
-                </div>
-                
-                <div className="relative">
-                  <ShieldCheck className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${captchaError ? "text-red-400" : "text-gray-400"}`} />
-                  <input
-                    type="text"
-                    value={captchaInput}
-                    onChange={(e) => handleCaptchaChange(e.target.value)}
-                    onBlur={() => { setCaptchaTouched(true); setCaptchaError(validateCaptcha(captchaInput, captchaCode)); }}
-                    placeholder="Enter the code above"
-                    className={captchaError ? inputError : inputNormal}
-                    autoComplete="off"
-                  />
-                </div>
-                {captchaError && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-500">
-                    <AlertCircle className="h-3 w-3 shrink-0" />
-                    {captchaError}
-                  </p>
-                )}
-              </div>
+              <SecurityCaptcha
+                code={captchaCode}
+                value={captchaInput}
+                error={captchaError}
+                onChange={handleCaptchaChange}
+                onBlur={() => {
+                  setCaptchaTouched(true);
+                  setCaptchaError(validateCaptcha(captchaInput, captchaCode));
+                }}
+                onRefresh={generateCaptcha}
+                inputNormalClassName={inputNormal}
+                inputErrorClassName={inputError}
+              />
 
               {error && (
                 <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-600 border border-red-100">
