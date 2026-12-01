@@ -168,7 +168,7 @@ export default function Landing() {
                 onClick={() => setAuthModalOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5"
               >
-                Sign In / Sign Up
+                Sign in / Sign up
               </button>
             )}
           </div>
