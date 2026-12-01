@@ -25,6 +25,12 @@ function validatePassword(password: string, isRegister: boolean): string {
   return "";
 }
 
+function validateConfirmPassword(password: string, confirmPassword: string): string {
+  if (!confirmPassword) return "Please confirm your password.";
+  if (confirmPassword !== password) return "Passwords do not match.";
+  return "";
+}
+
 interface AuthFormCardProps {
   initialMode?: "login" | "register";
   onClose?: () => void;
@@ -40,15 +46,18 @@ export default function AuthFormCard({
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [captchaError, setCaptchaError] = useState("");
 
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [captchaTouched, setCaptchaTouched] = useState(false);
 
   const [captchaCode, setCaptchaCode] = useState("");
@@ -86,6 +95,16 @@ export default function AuthFormCard({
   function handlePasswordChange(value: string) {
     setPassword(value);
     if (passwordTouched) setPasswordError(validatePassword(value, mode === "register"));
+    if (mode === "register" && confirmPasswordTouched) {
+      setConfirmPasswordError(validateConfirmPassword(value, confirmPassword));
+    }
+  }
+
+  function handleConfirmPasswordChange(value: string) {
+    setConfirmPassword(value);
+    if (confirmPasswordTouched) {
+      setConfirmPasswordError(validateConfirmPassword(password, value));
+    }
   }
 
   function handleCaptchaChange(value: string) {
@@ -96,19 +115,23 @@ export default function AuthFormCard({
   async function submit(e?: React.FormEvent) {
     if (e) e.preventDefault();
 
+    const isRegister = mode === "register";
     const eErr = validateEmail(email);
-    const pErr = validatePassword(password, mode === "register");
+    const pErr = validatePassword(password, isRegister);
+    const cpErr = isRegister ? validateConfirmPassword(password, confirmPassword) : "";
     const cErr = validateCaptcha(captchaInput, captchaCode);
 
     setEmailError(eErr);
     setPasswordError(pErr);
+    setConfirmPasswordError(cpErr);
     setCaptchaError(cErr);
 
     setEmailTouched(true);
     setPasswordTouched(true);
+    if (isRegister) setConfirmPasswordTouched(true);
     setCaptchaTouched(true);
 
-    if (eErr || pErr || cErr) return;
+    if (eErr || pErr || cpErr || cErr) return;
 
     setError("");
     setLoading(true);
@@ -125,6 +148,9 @@ export default function AuthFormCard({
         toast.success("Workspace created successfully! Please sign in.");
         setMode("login");
         setPassword("");
+        setConfirmPassword("");
+        setConfirmPasswordError("");
+        setConfirmPasswordTouched(false);
         generateCaptcha();
       }
     } catch (err: any) {
@@ -153,7 +179,7 @@ export default function AuthFormCard({
 
   const isModal = !!onClose;
   const inputBase = `w-full rounded-xl bg-white/50 pl-10 pr-4 ${
-    isModal ? "py-2.5" : "py-3"
+    isModal ? "py-2" : "py-3"
   } text-sm font-medium text-gray-900 shadow-sm outline-none transition-all placeholder:text-gray-400`;
   const inputNormal = `${inputBase} border border-gray-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10`;
   const inputError = `${inputBase} border-2 border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10`;
@@ -164,23 +190,23 @@ export default function AuthFormCard({
   return (
     <div className="w-full max-w-md relative z-10">
       {isModal ? (
-        <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-2xl relative">
+        <div className="bg-white rounded-3xl border border-gray-100 px-6 py-5 shadow-2xl relative">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="absolute top-4 right-4 p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="absolute top-3.5 right-3.5 p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="text-center mb-4 flex flex-col items-center">
+          <div className="text-center mb-3 flex flex-col items-center">
             <img
               src="/favicon.png"
               alt="SocialSuite"
-              className="h-10 w-10 rounded-xl shadow-lg shadow-indigo-500/30 mb-2 object-cover"
+              className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 mb-1.5 object-cover"
             />
-            <h2 className="text-xl font-extrabold text-gray-900 tracking-tight">SocialSuite</h2>
+            <h2 className="text-lg font-extrabold text-gray-900 tracking-tight">SocialSuite</h2>
             <p className="mt-0.5 text-xs text-gray-500 font-medium">
               {mode === "login"
                 ? "Welcome back! Please enter your details."
@@ -189,7 +215,7 @@ export default function AuthFormCard({
           </div>
 
           {renderFormBody()}
-          {renderModeToggle("mt-4 pt-4 border-t border-gray-100")}
+          {renderModeToggle("mt-3 pt-3 border-t border-gray-100")}
         </div>
       ) : (
         <>
@@ -220,7 +246,7 @@ export default function AuthFormCard({
   function renderFormBody() {
     return (
       <>
-        <form onSubmit={submit} className={isModal ? "space-y-3" : "space-y-4"}>
+        <form onSubmit={submit} className={isModal ? "space-y-2.5" : "space-y-4"}>
           {/* Email Field */}
           <div>
             <label className={labelClass}>
@@ -254,9 +280,7 @@ export default function AuthFormCard({
 
           {/* Password Field */}
           <div>
-            <label className={labelClass}>
-              Password
-            </label>
+            <label className={labelClass}>Password</label>
             <div className="relative">
               <Lock
                 className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
@@ -282,11 +306,42 @@ export default function AuthFormCard({
               </p>
             )}
             {mode === "register" && !passwordError && (
-              <p className="mt-1 text-xs text-gray-400">
+              <p className="mt-1 text-[11px] text-gray-400">
                 Min 8 characters with uppercase, lowercase, number &amp; special character.
               </p>
             )}
           </div>
+
+          {/* Confirm Password Field (below Password) */}
+          {mode === "register" && (
+            <div>
+              <label className={labelClass}>Confirm Password</label>
+              <div className="relative">
+                <Lock
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    confirmPasswordError ? "text-red-400" : "text-gray-400"
+                  }`}
+                />
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => handleConfirmPasswordChange(e.target.value)}
+                  onBlur={() => {
+                    setConfirmPasswordTouched(true);
+                    setConfirmPasswordError(validateConfirmPassword(password, confirmPassword));
+                  }}
+                  placeholder="••••••••"
+                  className={confirmPasswordError ? inputError : inputNormal}
+                />
+              </div>
+              {confirmPasswordError && (
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-500">
+                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  {confirmPasswordError}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Captcha Field */}
           <SecurityCaptcha
@@ -316,7 +371,7 @@ export default function AuthFormCard({
             type="submit"
             disabled={loading}
             className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gray-900 px-6 ${
-              isModal ? "py-2.5 mt-4" : "py-3.5 mt-6"
+              isModal ? "py-2.5 mt-3" : "py-3.5 mt-6"
             } text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-gray-900/20 disabled:opacity-70 disabled:hover:translate-y-0`}
           >
             <div className="absolute inset-0 bg-white/10 translate-y-full transition-transform group-hover:translate-y-0" />
@@ -335,13 +390,13 @@ export default function AuthFormCard({
           <GoogleOAuthProvider clientId={googleClientId}>
             <div
               className={`${
-                isModal ? "mt-4" : "mt-6"
+                isModal ? "mt-3" : "mt-6"
               } flex items-center before:mt-0.5 before:flex-1 before:border-t before:border-gray-300 after:mt-0.5 after:flex-1 after:border-t after:border-gray-300`}
             >
               <p className="mx-4 mb-0 text-center text-xs font-semibold text-gray-500">OR</p>
             </div>
 
-            <div className={`${isModal ? "mt-4" : "mt-6"} flex justify-center`}>
+            <div className={`${isModal ? "mt-3" : "mt-6"} flex justify-center`}>
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={() => setError("Google sign-in was unsuccessful.")}
@@ -369,9 +424,12 @@ export default function AuthFormCard({
               setError("");
               setEmailError("");
               setPasswordError("");
+              setConfirmPassword("");
+              setConfirmPasswordError("");
               setCaptchaError("");
               setEmailTouched(false);
               setPasswordTouched(false);
+              setConfirmPasswordTouched(false);
               setCaptchaTouched(false);
               generateCaptcha();
             }}
