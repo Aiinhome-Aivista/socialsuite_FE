@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X, Users, Eye, Heart, TrendingUp, TrendingDown,
   RefreshCw, ExternalLink, Image as ImageIcon, Calendar, ArrowUpRight, Lightbulb, Send,
@@ -205,16 +206,16 @@ export default function AccountBreakdownDrawer({
     },
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end p-0 m-0" role="dialog" aria-modal="true">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      {/* Right-side drawer */}
-      <div className="relative z-10 w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col border-l border-indigo-50 animate-in slide-in-from-right duration-300">
+      {/* Right-side drawer flush to rightmost viewport edge */}
+      <div className="relative z-10 ml-auto w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col border-l border-indigo-50 animate-in slide-in-from-right duration-300">
         {/* Header */}
         <div className="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-indigo-50/60 via-white to-white flex items-start justify-between gap-4">
           <div>
@@ -885,6 +886,7 @@ export default function AccountBreakdownDrawer({
           </section>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

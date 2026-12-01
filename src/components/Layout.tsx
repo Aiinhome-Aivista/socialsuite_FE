@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, PenSquare, Calendar, Plug, BarChart3, LogOut, Sparkles, Bell, Search, User
+  LayoutDashboard, PenSquare, Calendar, Plug, BarChart3, LogOut, Sparkles, PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 import { clearToken } from "../lib/api";
 
@@ -16,6 +17,14 @@ const nav = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [collapsed, setCollapsed] = useState(() => {
+    return localStorage.getItem("sidebar_collapsed") === "true";
+  });
+
+  function setSidebarCollapsed(next: boolean) {
+    setCollapsed(next);
+    localStorage.setItem("sidebar_collapsed", String(next));
+  }
 
   const getPageTitle = () => {
     const currentNav = nav.find(n => n.to === location.pathname);
@@ -25,22 +34,57 @@ export default function Layout() {
   return (
     <div className="flex h-screen w-full overflow-hidden bg-neutral-50 font-sans">
       {/* Sidebar */}
-      <aside className="flex w-64 flex-col border-r border-neutral-200 bg-white p-4 shrink-0 shadow-sm z-10">
-        <div className="mb-8 px-2 flex items-center gap-3">
-          
-             <img src="/favicon.png" alt="SocialSuite" className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
-          
-          <span className="text-xl font-bold text-neutral-900 tracking-tight">Social Suite</span>
+      <aside
+        onClick={() => {
+          if (collapsed) setSidebarCollapsed(false);
+        }}
+        title={collapsed ? "Click anywhere in sidebar to expand" : undefined}
+        className={`flex flex-col border-r border-neutral-200 bg-white shrink-0 shadow-sm z-10 transition-all duration-300 ease-in-out ${
+          collapsed ? "w-20 p-3 cursor-pointer" : "w-64 p-4"
+        }`}
+      >
+        <div
+          className={`mb-8 flex ${
+            collapsed ? "flex-col items-center gap-3" : "items-center justify-between gap-2 px-2"
+          }`}
+        >
+          <div className="flex items-center gap-3 overflow-hidden">
+            <img
+              src="/favicon.png"
+              alt="SocialSuite"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-lg shadow-indigo-500/30 object-cover"
+            />
+            {!collapsed && (
+              <span className="text-xl font-bold text-neutral-900 tracking-tight truncate">
+                Social Suite
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSidebarCollapsed(!collapsed);
+            }}
+            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors shrink-0"
+            title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            aria-label={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
         </div>
         
         <nav className="flex-1 space-y-1 overflow-y-auto custom-scrollbar pr-1">
-          {/* <div className="px-3 text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2 mt-4">Menu</div> */}
           {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              onClick={(e) => e.stopPropagation()}
+              title={collapsed ? label : undefined}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                `group flex items-center rounded-xl text-sm font-medium transition-all duration-200 ${
+                  collapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
+                } ${
                   isActive
                     ? "bg-indigo-50 text-indigo-700 shadow-sm"
                     : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
@@ -51,9 +95,9 @@ export default function Layout() {
                 <>
                   <Icon 
                     size={20} 
-                    className={`transition-colors ${isActive ? "text-indigo-600" : "text-neutral-400 group-hover:text-neutral-600"}`} 
+                    className={`shrink-0 transition-colors ${isActive ? "text-indigo-600" : "text-neutral-400 group-hover:text-neutral-600"}`} 
                   /> 
-                  {label}
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </>
               )}
             </NavLink>
@@ -62,14 +106,18 @@ export default function Layout() {
 
         <div className="mt-4 pt-4 border-t border-neutral-100">
           <button
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               clearToken();
               navigate("/");
             }}
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200"
+            title={collapsed ? "Sign out" : undefined}
+            className={`group flex w-full items-center rounded-xl text-sm font-medium text-neutral-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200 ${
+              collapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
+            }`}
           >
-            <LogOut size={20} className="text-neutral-400 group-hover:text-red-500 transition-colors" /> 
-            Sign out
+            <LogOut size={20} className="shrink-0 text-neutral-400 group-hover:text-red-500 transition-colors" /> 
+            {!collapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>
