@@ -31,12 +31,6 @@ function validateConfirmPassword(password: string, confirmPassword: string): str
   return "";
 }
 
-function validateConfirmPassword(password: string, confirmPassword: string): string {
-  if (!confirmPassword) return "Please confirm your password.";
-  if (confirmPassword !== password) return "Passwords do not match.";
-  return "";
-}
-
 interface AuthFormCardProps {
   initialMode?: "login" | "register";
   onClose?: () => void;
@@ -53,19 +47,16 @@ export default function AuthFormCard({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [captchaError, setCaptchaError] = useState("");
 
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
-  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [captchaTouched, setCaptchaTouched] = useState(false);
 
@@ -114,16 +105,6 @@ export default function AuthFormCard({
     if (confirmPasswordTouched) {
       setConfirmPasswordError(validateConfirmPassword(password, value));
     }
-    if (mode === "register" && confirmPasswordTouched) {
-      setConfirmPasswordError(validateConfirmPassword(value, confirmPassword));
-    }
-  }
-
-  function handleConfirmPasswordChange(value: string) {
-    setConfirmPassword(value);
-    if (confirmPasswordTouched) {
-      setConfirmPasswordError(validateConfirmPassword(password, value));
-    }
   }
 
   function handleCaptchaChange(value: string) {
@@ -135,10 +116,7 @@ export default function AuthFormCard({
     if (e) e.preventDefault();
 
     const isRegister = mode === "register";
-    const isRegister = mode === "register";
     const eErr = validateEmail(email);
-    const pErr = validatePassword(password, isRegister);
-    const cpErr = isRegister ? validateConfirmPassword(password, confirmPassword) : "";
     const pErr = validatePassword(password, isRegister);
     const cpErr = isRegister ? validateConfirmPassword(password, confirmPassword) : "";
     const cErr = validateCaptcha(captchaInput, captchaCode);
@@ -146,16 +124,13 @@ export default function AuthFormCard({
     setEmailError(eErr);
     setPasswordError(pErr);
     setConfirmPasswordError(cpErr);
-    setConfirmPasswordError(cpErr);
     setCaptchaError(cErr);
 
     setEmailTouched(true);
     setPasswordTouched(true);
     if (isRegister) setConfirmPasswordTouched(true);
-    if (isRegister) setConfirmPasswordTouched(true);
     setCaptchaTouched(true);
 
-    if (eErr || pErr || cpErr || cErr) return;
     if (eErr || pErr || cpErr || cErr) return;
 
     setError("");
@@ -178,9 +153,6 @@ export default function AuthFormCard({
         toast.success("Workspace created successfully! Please sign in.");
         setMode("login");
         setPassword("");
-        setConfirmPassword("");
-        setConfirmPasswordError("");
-        setConfirmPasswordTouched(false);
         setConfirmPassword("");
         setConfirmPasswordError("");
         setConfirmPasswordTouched(false);
@@ -461,12 +433,9 @@ export default function AuthFormCard({
               setPasswordError("");
               setConfirmPassword("");
               setConfirmPasswordError("");
-              setConfirmPassword("");
-              setConfirmPasswordError("");
               setCaptchaError("");
               setEmailTouched(false);
               setPasswordTouched(false);
-              setConfirmPasswordTouched(false);
               setConfirmPasswordTouched(false);
               setCaptchaTouched(false);
               generateCaptcha();
