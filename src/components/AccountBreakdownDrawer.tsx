@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   X, Users, Eye, Heart, Sparkles, TrendingUp, TrendingDown,
-  RefreshCw, ExternalLink, Image as ImageIcon, Calendar, ArrowUpRight, Lightbulb, Send
+  RefreshCw, ExternalLink, Image as ImageIcon, Calendar, ArrowUpRight, Lightbulb, Send,
+  BarChart2, ChevronDown, ChevronUp
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -74,6 +75,10 @@ export default function AccountBreakdownDrawer({
   const [suggestions, setSuggestions] = useState<any>(null);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [expandedPosts, setExpandedPosts] = useState<Record<number, boolean>>({});
+  const [expandedTrendPostId, setExpandedTrendPostId] = useState<number | null>(null);
+  const [postTrendsCache, setPostTrendsCache] = useState<Record<number, any>>({});
+  const [postSuggestionsCache, setPostSuggestionsCache] = useState<Record<number, any>>({});
+  const [loadingPostTrends, setLoadingPostTrends] = useState<Record<number, boolean>>({});
 
   const fetchSuggestions = (accountId: number, currentOrgId: number, windowDays: number) => {
     setLoadingSuggestions(true);
@@ -92,6 +97,10 @@ export default function AccountBreakdownDrawer({
     }
 
     setExpandedPosts({});
+    setExpandedTrendPostId(null);
+    setPostTrendsCache({});
+    setPostSuggestionsCache({});
+    setLoadingPostTrends({});
     setLoadingBreakdown(true);
     setBreakdownError(null);
     api
@@ -111,6 +120,32 @@ export default function AccountBreakdownDrawer({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [account, onClose]);
+
+  const togglePostTrends = async (postTargetId: number) => {
+    if (expandedTrendPostId === postTargetId) {
+      setExpandedTrendPostId(null);
+      return;
+    }
+    setExpandedTrendPostId(postTargetId);
+
+    if (!account || !orgId || postTrendsCache[postTargetId]) return;
+
+    setLoadingPostTrends((prev) => ({ ...prev, [postTargetId]: true }));
+    try {
+      const [trendRes, sugRes] = await Promise.all([
+        api.postTrends(account.account_id, postTargetId, orgId),
+        api.postSuggestions(account.account_id, postTargetId, orgId).catch(() => null),
+      ]);
+      setPostTrendsCache((prev) => ({ ...prev, [postTargetId]: trendRes }));
+      if (sugRes) {
+        setPostSuggestionsCache((prev) => ({ ...prev, [postTargetId]: sugRes }));
+      }
+    } catch {
+      setPostTrendsCache((prev) => ({ ...prev, [postTargetId]: { error: true } }));
+    } finally {
+      setLoadingPostTrends((prev) => ({ ...prev, [postTargetId]: false }));
+    }
+  };
 
   const posts: any[] = breakdown?.posts || [];
   const chartData = useMemo(() => {
@@ -282,6 +317,10 @@ export default function AccountBreakdownDrawer({
 
             {loadingSuggestions ? (
               <div className="space-y-2.5 py-3">
+                <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  Generating post comparison &amp; growth suggestions...
+                </div>
                 <div className="h-4 bg-indigo-100/70 rounded animate-pulse w-5/6" />
                 <div className="h-4 bg-indigo-100/50 rounded animate-pulse w-4/6" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -454,6 +493,10 @@ export default function AccountBreakdownDrawer({
 
             {loadingBreakdown ? (
               <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-medium text-gray-600">
+                  <RefreshCw className="w-3.5 h-3.5 text-indigo-500 animate-spin" />
+                  Loading posts &amp; metrics...
+                </div>
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="h-28 bg-gray-100 rounded-2xl animate-pulse" />
                 ))}
@@ -596,6 +639,244 @@ export default function AccountBreakdownDrawer({
                           )}
                         </div>
                       </div>
+
+                      {/* Per-post Trends & Chart Toggle */}
+                      <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => togglePostTrends(post.post_target_id)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+                        >
+                          <BarChart2 className="w-3.5 h-3.5" />
+                          {expandedTrendPostId === post.post_target_id
+                            ? "Hide Post Trends & Chart"
+                            : "View Post Trends & Chart"}
+                          {expandedTrendPostId === post.post_target_id ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      {expandedTrendPostId === post.post_target_id && (() => {
+                        const isLoadingPost = !!loadingPostTrends[post.post_target_id];
+                        const trendData = postTrendsCache[post.post_target_id];
+                        const postSug = postSuggestionsCache[post.post_target_id];
+
+                        const historyPoints: any[] = trendData?.history || [];
+                        const prevPost = trendData?.previous_post;
+                        const postChartPoints =
+                          historyPoints.length >= 2
+                            ? historyPoints.map((h) => ({
+                                label: new Date(h.captured_at).toLocaleDateString(undefined, {
+                                  month: "short",
+                                  day: "numeric",
+                                }),
+                                views: h.impressions || 0,
+                                followers: h.followers || 0,
+                                likes: h.likes || 0,
+                              }))
+                            : prevPost
+                            ? [
+                                {
+                                  label: `Prev (#${prevPost.post_id})`,
+                                  views: prevPost.impressions || 0,
+                                  followers: prevPost.followers || 0,
+                                  likes: prevPost.likes || 0,
+                                },
+                                {
+                                  label: `This Post (#${post.post_id})`,
+                                  views: post.impressions || 0,
+                                  followers: post.followers || 0,
+                                  likes: post.likes || 0,
+                                },
+                              ]
+                            : historyPoints.map((h) => ({
+                                label: new Date(h.captured_at).toLocaleDateString(undefined, {
+                                  month: "short",
+                                  day: "numeric",
+                                }),
+                                views: h.impressions || 0,
+                                followers: h.followers || 0,
+                                likes: h.likes || 0,
+                              }));
+
+                        return (
+                          <div className="mt-3 pt-3 border-t border-indigo-100/70 bg-indigo-50/20 rounded-xl p-3.5 space-y-3">
+                            {isLoadingPost ? (
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  Loading post chart &amp; diagnosis...
+                                </div>
+                                <div className="h-36 bg-white/80 rounded-xl animate-pulse" />
+                                <div className="h-16 bg-white/80 rounded-xl animate-pulse" />
+                              </div>
+                            ) : trendData?.error ? (
+                              <p className="text-xs text-rose-600">
+                                Unable to load trends for this post.
+                              </p>
+                            ) : (
+                              <>
+                                <div>
+                                  <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold text-gray-900">
+                                      Post Performance Chart
+                                    </span>
+                                    <span className="text-[11px] text-gray-500">
+                                      {historyPoints.length >= 2
+                                        ? `${historyPoints.length} snapshots over time`
+                                        : prevPost
+                                        ? "Compared with previous post"
+                                        : "Initial snapshot"}
+                                    </span>
+                                  </div>
+                                  <div className="h-44 w-full bg-white rounded-xl p-2 border border-gray-100">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                      <LineChart
+                                        data={postChartPoints}
+                                        margin={{ top: 6, right: 10, left: 0, bottom: 2 }}
+                                      >
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                                        <XAxis
+                                          dataKey="label"
+                                          tick={{ fontSize: 10, fill: "#64748b" }}
+                                          tickLine={false}
+                                          axisLine={{ stroke: "#e2e8f0" }}
+                                        />
+                                        <YAxis
+                                          tick={{ fontSize: 10, fill: "#64748b" }}
+                                          tickLine={false}
+                                          axisLine={false}
+                                          width={38}
+                                        />
+                                        <Tooltip
+                                          contentStyle={{
+                                            borderRadius: "10px",
+                                            borderColor: "#e2e8f0",
+                                            fontSize: "11px",
+                                          }}
+                                        />
+                                        <Legend wrapperStyle={{ fontSize: "11px" }} />
+                                        <Line
+                                          type="monotone"
+                                          dataKey="views"
+                                          name="Views"
+                                          stroke="#d97706"
+                                          strokeWidth={2}
+                                          dot={{ r: 3 }}
+                                        />
+                                        <Line
+                                          type="monotone"
+                                          dataKey="followers"
+                                          name="Followers"
+                                          stroke="#2563eb"
+                                          strokeWidth={2}
+                                          dot={{ r: 3 }}
+                                        />
+                                        <Line
+                                          type="monotone"
+                                          dataKey="likes"
+                                          name="Likes"
+                                          stroke="#db2777"
+                                          strokeWidth={2}
+                                          dot={{ r: 3 }}
+                                        />
+                                      </LineChart>
+                                    </ResponsiveContainer>
+                                  </div>
+                                </div>
+
+                                {postSug && (
+                                  <div className="space-y-2.5">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-bold text-gray-900">
+                                        Post Diagnosis &amp; Recovery Plan
+                                      </span>
+                                      {postSug.performanceDirection && (
+                                        <span
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                                            postSug.performanceDirection === "down"
+                                              ? "bg-rose-50 text-rose-700"
+                                              : postSug.performanceDirection === "up"
+                                              ? "bg-emerald-50 text-emerald-700"
+                                              : "bg-gray-100 text-gray-600"
+                                          }`}
+                                        >
+                                          {postSug.performanceDirection === "down"
+                                            ? "Dropped vs Prev"
+                                            : postSug.performanceDirection === "up"
+                                            ? "Improved vs Prev"
+                                            : postSug.performanceDirection === "baseline"
+                                            ? "Baseline"
+                                            : "Steady"}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <p className="text-xs text-gray-700 bg-white rounded-lg p-2.5 border border-gray-100 leading-relaxed">
+                                      {stripEmojis(postSug.comparisonSummary || "")}
+                                    </p>
+
+                                    {Array.isArray(postSug.whyChanged) && postSug.whyChanged.length > 0 && (
+                                      <div className="bg-white rounded-lg p-2.5 border border-rose-100/80">
+                                        <div className="text-[11px] font-bold text-rose-700 mb-1">
+                                          Why Performance Changed (vs. Previous Post)
+                                        </div>
+                                        <ul className="list-disc pl-4 space-y-1">
+                                          {postSug.whyChanged.map((reason: string, rIdx: number) => (
+                                            <li key={rIdx} className="text-[11px] text-gray-700 leading-relaxed">
+                                              {stripEmojis(reason)}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+
+                                    {Array.isArray(postSug.howToRecoverAndImprove) &&
+                                      postSug.howToRecoverAndImprove.length > 0 && (
+                                        <div className="bg-white rounded-lg p-2.5 border border-emerald-100/80">
+                                          <div className="text-[11px] font-bold text-emerald-700 mb-1">
+                                            How to Recover Views &amp; Improve Next Post
+                                          </div>
+                                          <ul className="list-disc pl-4 space-y-1">
+                                            {postSug.howToRecoverAndImprove.map((step: string, sIdx: number) => (
+                                              <li key={sIdx} className="text-[11px] text-gray-700 leading-relaxed">
+                                                {stripEmojis(step)}
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      )}
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      {[
+                                        { label: "Followers", text: postSug.nextPostImprovements?.followers },
+                                        { label: "Impressions", text: postSug.nextPostImprovements?.impressions },
+                                        { label: "Likes", text: postSug.nextPostImprovements?.likes },
+                                        { label: "Traffic", text: postSug.nextPostImprovements?.traffic },
+                                      ].map((item) => (
+                                        <div
+                                          key={item.label}
+                                          className="bg-white rounded-lg p-2.5 border border-gray-100"
+                                        >
+                                          <div className="text-[11px] font-bold text-indigo-700">
+                                            {item.label}
+                                          </div>
+                                          <p className="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
+                                            {stripEmojis(item.text || "")}
+                                          </p>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}

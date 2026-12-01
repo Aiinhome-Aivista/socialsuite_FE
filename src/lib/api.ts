@@ -168,6 +168,13 @@ export const api = {
     request<any>(`/analytics/accounts/${accountId}/suggestions?org_id=${orgId}&days=${days}`, {
       method: "POST",
     }),
+  postTrends: (accountId: number, postTargetId: number, orgId: number) =>
+    request<any>(`/analytics/accounts/${accountId}/posts/${postTargetId}/trends?org_id=${orgId}`),
+  postSuggestions: (accountId: number, postTargetId: number, orgId: number) =>
+    request<any>(
+      `/analytics/accounts/${accountId}/posts/${postTargetId}/suggestions?org_id=${orgId}`,
+      { method: "POST" }
+    ),
 };
 
 export const adminApi = {

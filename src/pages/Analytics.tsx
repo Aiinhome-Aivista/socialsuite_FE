@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TrendingUp, Users, Heart, Eye, BarChart3, Activity, Send, ChevronRight } from "lucide-react";
+import { TrendingUp, Users, Heart, Eye, BarChart3, Activity, Send, ChevronRight, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
 import AccountBreakdownDrawer from "../components/AccountBreakdownDrawer";
@@ -7,10 +7,17 @@ import AccountBreakdownDrawer from "../components/AccountBreakdownDrawer";
 export default function Analytics() {
   const orgId = useOrg();
   const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState<any>(null);
 
   useEffect(() => {
-    if (orgId) api.analyticsSummary(orgId).then(setData).catch(() => { });
+    if (!orgId) return;
+    setLoading(true);
+    api
+      .analyticsSummary(orgId)
+      .then(setData)
+      .catch(() => { })
+      .finally(() => setLoading(false));
   }, [orgId]);
 
   const accounts = data?.accounts || [];
@@ -53,7 +60,7 @@ export default function Analytics() {
             <h3 className="font-semibold text-gray-600">Total Posts</h3>
           </div>
           <p className="text-4xl font-bold text-gray-900 tracking-tight">
-            {totalPosts.toLocaleString()}
+            {loading ? <span className="inline-block h-9 w-20 bg-gray-200 rounded-lg animate-pulse" /> : totalPosts.toLocaleString()}
           </p>
         </div>
 
@@ -68,7 +75,7 @@ export default function Analytics() {
             <h3 className="font-semibold text-gray-600">Total Followers</h3>
           </div>
           <p className="text-4xl font-bold text-gray-900 tracking-tight">
-            {totalFollowers.toLocaleString()}
+            {loading ? <span className="inline-block h-9 w-20 bg-gray-200 rounded-lg animate-pulse" /> : totalFollowers.toLocaleString()}
           </p>
         </div>
         
@@ -83,7 +90,7 @@ export default function Analytics() {
             <h3 className="font-semibold text-gray-600">Total Likes</h3>
           </div>
           <p className="text-4xl font-bold text-gray-900 tracking-tight">
-            {totalLikes.toLocaleString()}
+            {loading ? <span className="inline-block h-9 w-20 bg-gray-200 rounded-lg animate-pulse" /> : totalLikes.toLocaleString()}
           </p>
         </div>
 
@@ -98,7 +105,7 @@ export default function Analytics() {
             <h3 className="font-semibold text-gray-600">Total Impressions</h3>
           </div>
           <p className="text-4xl font-bold text-gray-900 tracking-tight">
-            {totalImpressions.toLocaleString()}
+            {loading ? <span className="inline-block h-9 w-20 bg-gray-200 rounded-lg animate-pulse" /> : totalImpressions.toLocaleString()}
           </p>
         </div>
       </div>
@@ -163,7 +170,16 @@ export default function Analytics() {
                   </td>
                 </tr>
               ))}
-              {!accounts.length && (
+              {loading ? (
+                <tr>
+                  <td className="px-6 py-12 text-center text-gray-500" colSpan={7}>
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
+                      <p className="text-sm font-medium text-gray-600">Loading analytics data...</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : !accounts.length ? (
                 <tr>
                   <td className="px-6 py-12 text-center text-gray-400" colSpan={7}>
                     <div className="flex flex-col items-center justify-center gap-3">
@@ -173,7 +189,7 @@ export default function Analytics() {
                     </div>
                   </td>
                 </tr>
-              )}
+              ) : null}
             </tbody>
           </table>
         </div>
