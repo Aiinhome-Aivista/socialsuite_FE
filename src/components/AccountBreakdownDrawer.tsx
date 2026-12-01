@@ -279,7 +279,7 @@ export default function AccountBreakdownDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
+        <div className="flex-1 overflow-y-auto thin-scrollbar px-6 py-6 space-y-8">
           {/* Section 1: Suggestion Overview vs Previous Post */}
           <section className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/50 via-white to-purple-50/40 p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3 mb-3">
