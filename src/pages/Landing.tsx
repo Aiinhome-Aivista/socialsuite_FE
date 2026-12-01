@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Activity, Globe, Zap, Sun, Moon, Calendar, PieChart } from "lucide-react";
 import { getToken } from "../lib/api";
 import HeroShowcase from "./HeroShowcase"; 
@@ -7,10 +7,27 @@ import WorkflowSection from "./Workflowsection";
 import WhySection from "./WhySection";
 import CTASection from "./CTASection";
 import Footer from "./Footer";
+import AuthModal from "../components/AuthModal";
 
 export default function Landing() {
   const isLoggedIn = !!getToken();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isDark, setIsDark] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(() => location.pathname === "/login");
+
+  useEffect(() => {
+    if (location.pathname === "/login") {
+      setAuthModalOpen(true);
+    }
+  }, [location.pathname]);
+
+  function handleCloseAuthModal() {
+    setAuthModalOpen(false);
+    if (location.pathname === "/login") {
+      navigate("/", { replace: true });
+    }
+  }
 
 
 
@@ -146,9 +163,13 @@ export default function Landing() {
                 Dashboard <ArrowRight className="h-4 w-4" />
               </Link>
             ) : (
-              <Link to="/login" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5">
-                Sign In
-              </Link>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5"
+              >
+                Sign In / Sign Up
+              </button>
             )}
           </div>
         </div>
@@ -186,9 +207,19 @@ export default function Landing() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 overflow-hidden py-2">
             <div className={`w-full sm:w-auto transition-all duration-[1000ms] ease-out ${leftBtnClass}`}>
-              <Link to={isLoggedIn ? "/dashboard" : "/login"} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gray-900 px-8 py-4 text-base font-bold text-white shadow-xl shadow-gray-900/20 transition-all hover:bg-gray-800 hover:shadow-2xl hover:shadow-gray-900/30 hover:-translate-y-1">
-                Get Started Free <ArrowRight className="h-5 w-5" />
-              </Link>
+              {isLoggedIn ? (
+                <Link to="/dashboard" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gray-900 px-8 py-4 text-base font-bold text-white shadow-xl shadow-gray-900/20 transition-all hover:bg-gray-800 hover:shadow-2xl hover:shadow-gray-900/30 hover:-translate-y-1">
+                  Get Started Free <ArrowRight className="h-5 w-5" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gray-900 px-8 py-4 text-base font-bold text-white shadow-xl shadow-gray-900/20 transition-all hover:bg-gray-800 hover:shadow-2xl hover:shadow-gray-900/30 hover:-translate-y-1"
+                >
+                  Get Started Free <ArrowRight className="h-5 w-5" />
+                </button>
+              )}
             </div>
             <div className={`w-full sm:w-auto transition-all duration-[1000ms] ease-out ${rightBtnClass}`}>
               <a href="#features" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-white px-8 py-4 text-base font-bold text-gray-700 shadow-sm border border-gray-200 transition-all hover:bg-gray-50 hover:shadow-md">
@@ -289,8 +320,13 @@ export default function Landing() {
       </div>
 
       {/* Section 5: CTA block */}
-      <CTASection />
+      <CTASection onOpenAuth={() => setAuthModalOpen(true)} />
       <Footer />
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={handleCloseAuthModal}
+      />
 
       {/* Dynamic Landing Page Theme Transitions */}
       <style>{`

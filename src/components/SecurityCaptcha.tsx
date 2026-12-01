@@ -23,6 +23,7 @@ interface SecurityCaptchaProps {
   onChange: (value: string) => void;
   onBlur: () => void;
   onRefresh: () => void;
+  compact?: boolean;
   labelClassName?: string;
   inputNormalClassName?: string;
   inputErrorClassName?: string;
@@ -35,6 +36,7 @@ export default function SecurityCaptcha({
   onChange,
   onBlur,
   onRefresh,
+  compact = false,
   labelClassName = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2",
   inputNormalClassName = "w-full rounded-xl bg-white/50 pl-10 pr-4 py-3 text-sm font-medium text-gray-900 shadow-sm outline-none transition-all placeholder:text-gray-400 border border-gray-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10",
   inputErrorClassName = "w-full rounded-xl bg-white/50 pl-10 pr-4 py-3 text-sm font-medium text-gray-900 shadow-sm outline-none transition-all placeholder:text-gray-400 border-2 border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10",
@@ -43,8 +45,12 @@ export default function SecurityCaptcha({
     <div>
       <label className={labelClassName}>Security Code</label>
 
-      <div className="flex gap-3 mb-3">
-        <div className="flex-1 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl flex items-center justify-center relative overflow-hidden select-none border border-gray-300 shadow-inner h-11">
+      <div className={`flex gap-3 ${compact ? "mb-2" : "mb-3"}`}>
+        <div
+          className={`flex-1 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl flex items-center justify-center relative overflow-hidden select-none border border-gray-300 shadow-inner ${
+            compact ? "h-9" : "h-11"
+          }`}
+        >
           <div
             className="absolute inset-0 opacity-20"
             style={{
@@ -53,7 +59,9 @@ export default function SecurityCaptcha({
             }}
           />
           <span
-            className="text-2xl font-bold tracking-[0.3em] text-gray-700 italic relative z-10"
+            className={`${
+              compact ? "text-lg" : "text-2xl"
+            } font-bold tracking-[0.3em] text-gray-700 italic relative z-10`}
             style={{ textDecoration: "line-through decoration-gray-400 decoration-2" }}
           >
             {code}
@@ -62,10 +70,12 @@ export default function SecurityCaptcha({
         <button
           type="button"
           onClick={onRefresh}
-          className="h-11 px-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors shadow-sm flex items-center justify-center"
+          className={`${
+            compact ? "h-9 px-3" : "h-11 px-4"
+          } bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors shadow-sm flex items-center justify-center`}
           title="Refresh Captcha"
         >
-          <RefreshCw className="w-5 h-5 text-gray-500" />
+          <RefreshCw className={`${compact ? "w-4 h-4" : "w-5 h-5"} text-gray-500`} />
         </button>
       </div>
 

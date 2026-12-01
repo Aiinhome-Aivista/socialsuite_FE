@@ -10,7 +10,7 @@ import { getToken } from "../lib/api";
  * Animates text parts coming from four different directions when scrolled into view.
  */
 
-export default function CTASection() {
+export default function CTASection({ onOpenAuth }: { onOpenAuth?: () => void }) {
   const isLoggedIn = !!getToken();
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -117,14 +117,26 @@ export default function CTASection() {
           </p>
         </div>
 
-        <Link
-          to={isLoggedIn ? "/dashboard" : "/login"}
-          className={`shrink-0 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-gray-900 shadow-md transition-all hover:shadow-lg hover:-translate-y-0.5 duration-500 ${
-            isVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
-          }`}
-        >
-          Start Your Free Trial <ArrowRight className="h-4 w-4" />
-        </Link>
+        {!isLoggedIn && onOpenAuth ? (
+          <button
+            type="button"
+            onClick={onOpenAuth}
+            className={`shrink-0 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-gray-900 shadow-md transition-all hover:shadow-lg hover:-translate-y-0.5 duration-500 ${
+              isVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
+            }`}
+          >
+            Start Your Free Trial <ArrowRight className="h-4 w-4" />
+          </button>
+        ) : (
+          <Link
+            to={isLoggedIn ? "/dashboard" : "/login"}
+            className={`shrink-0 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-gray-900 shadow-md transition-all hover:shadow-lg hover:-translate-y-0.5 duration-500 ${
+              isVisible ? "opacity-100 scale-100" : "opacity-0 scale-95"
+            }`}
+          >
+            Start Your Free Trial <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
       </div>
     </section>
   );

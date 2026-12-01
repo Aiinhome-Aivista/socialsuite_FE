@@ -4,7 +4,6 @@ import { Toaster } from "react-hot-toast";
 import { getToken } from "./lib/api";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
-import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Composer from "./pages/Composer";
 import Calendar from "./pages/Calendar";
@@ -47,7 +46,7 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Landing />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
