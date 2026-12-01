@@ -25,6 +25,12 @@ function validatePassword(password: string, isRegister: boolean): string {
   return "";
 }
 
+function validateConfirmPassword(password: string, confirmPassword: string): string {
+  if (!confirmPassword) return "Please confirm your password.";
+  if (confirmPassword !== password) return "Passwords do not match.";
+  return "";
+}
+
 interface AuthFormCardProps {
   initialMode?: "login" | "register";
   onClose?: () => void;
@@ -40,15 +46,18 @@ export default function AuthFormCard({
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [captchaError, setCaptchaError] = useState("");
 
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [captchaTouched, setCaptchaTouched] = useState(false);
 
   const [captchaCode, setCaptchaCode] = useState("");
@@ -86,6 +95,16 @@ export default function AuthFormCard({
   function handlePasswordChange(value: string) {
     setPassword(value);
     if (passwordTouched) setPasswordError(validatePassword(value, mode === "register"));
+    if (mode === "register" && confirmPasswordTouched) {
+      setConfirmPasswordError(validateConfirmPassword(value, confirmPassword));
+    }
+  }
+
+  function handleConfirmPasswordChange(value: string) {
+    setConfirmPassword(value);
+    if (confirmPasswordTouched) {
+      setConfirmPasswordError(validateConfirmPassword(password, value));
+    }
   }
 
   function handleCaptchaChange(value: string) {
@@ -96,19 +115,23 @@ export default function AuthFormCard({
   async function submit(e?: React.FormEvent) {
     if (e) e.preventDefault();
 
+    const isRegister = mode === "register";
     const eErr = validateEmail(email);
-    const pErr = validatePassword(password, mode === "register");
+    const pErr = validatePassword(password, isRegister);
+    const cpErr = isRegister ? validateConfirmPassword(password, confirmPassword) : "";
     const cErr = validateCaptcha(captchaInput, captchaCode);
 
     setEmailError(eErr);
     setPasswordError(pErr);
+    setConfirmPasswordError(cpErr);
     setCaptchaError(cErr);
 
     setEmailTouched(true);
     setPasswordTouched(true);
+    if (isRegister) setConfirmPasswordTouched(true);
     setCaptchaTouched(true);
 
-    if (eErr || pErr || cErr) return;
+    if (eErr || pErr || cpErr || cErr) return;
 
     setError("");
     setLoading(true);
@@ -121,10 +144,18 @@ export default function AuthFormCard({
         onSuccess?.();
         navigate("/dashboard");
       } else {
-        await api.register({ email, password, organization_name: "My Workspace" });
+        await api.register({
+          email,
+          password,
+          confirm_password: confirmPassword,
+          organization_name: "My Workspace",
+        });
         toast.success("Workspace created successfully! Please sign in.");
         setMode("login");
         setPassword("");
+        setConfirmPassword("");
+        setConfirmPasswordError("");
+        setConfirmPasswordTouched(false);
         generateCaptcha();
       }
     } catch (err: any) {
@@ -288,6 +319,39 @@ export default function AuthFormCard({
             )}
           </div>
 
+          {/* Confirm Password Field (Register only) */}
+          {mode === "register" && (
+            <div>
+              <label className={labelClass}>
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    confirmPasswordError ? "text-red-400" : "text-gray-400"
+                  }`}
+                />
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => handleConfirmPasswordChange(e.target.value)}
+                  onBlur={() => {
+                    setConfirmPasswordTouched(true);
+                    setConfirmPasswordError(validateConfirmPassword(password, confirmPassword));
+                  }}
+                  placeholder="••••••••"
+                  className={confirmPasswordError ? inputError : inputNormal}
+                />
+              </div>
+              {confirmPasswordError && (
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-500">
+                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  {confirmPasswordError}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Captcha Field */}
           <SecurityCaptcha
             code={captchaCode}
@@ -369,9 +433,12 @@ export default function AuthFormCard({
               setError("");
               setEmailError("");
               setPasswordError("");
+              setConfirmPassword("");
+              setConfirmPasswordError("");
               setCaptchaError("");
               setEmailTouched(false);
               setPasswordTouched(false);
+              setConfirmPasswordTouched(false);
               setCaptchaTouched(false);
               generateCaptcha();
             }}
