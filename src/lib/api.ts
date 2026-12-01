@@ -277,8 +277,4 @@ export const adminApi = {
     adminRequest<any>(`/admin/platforms/configs/${platform}/test`, {
       method: "POST",
     }),
-  seedPlatformConfigs: () =>
-    adminRequest<any>("/admin/platforms/configs/seed-from-env", {
-      method: "POST",
-    }),
 };

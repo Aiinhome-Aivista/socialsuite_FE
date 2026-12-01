@@ -12,7 +12,6 @@ import {
   RotateCw,
   ExternalLink,
   Save,
-  DownloadCloud,
   HelpCircle,
   Sparkles,
 } from "lucide-react";
@@ -135,7 +134,6 @@ export default function AdminPlatformConfigs() {
   const [pinterestEnv, setPinterestEnv] = useState<"sandbox" | "production">("sandbox");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     fetchConfigs();
@@ -239,26 +237,6 @@ export default function AdminPlatformConfigs() {
     }
   }
 
-  async function handleSeedFromEnv() {
-    if (
-      !confirm(
-        "Do you want to import all OAuth & Google Client credentials from your existing .env into the database? Existing database rows will be preserved."
-      )
-    ) {
-      return;
-    }
-    setSeeding(true);
-    try {
-      const res = await adminApi.seedPlatformConfigs();
-      toast.success(res.message || "Successfully imported credentials from .env!");
-      await fetchConfigs();
-    } catch (err: any) {
-      toast.error(err.message || "Migration failed");
-    } finally {
-      setSeeding(false);
-    }
-  }
-
   const currentMeta = PLATFORMS.find((p) => p.id === selectedId) || PLATFORMS[0];
   const currentConfig = configs[selectedId];
 
@@ -293,19 +271,6 @@ export default function AdminPlatformConfigs() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={handleSeedFromEnv}
-              disabled={seeding}
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-xs font-medium text-white transition-all border border-white/10 shadow-sm"
-              title="Import all credentials from .env into DB"
-            >
-              {seeding ? (
-                <RotateCw className="animate-spin" size={14} />
-              ) : (
-                <DownloadCloud size={14} className="text-indigo-300" />
-              )}
-              Sync from .env
-            </button>
             <button
               onClick={fetchConfigs}
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-medium text-white transition-all shadow-md shadow-indigo-900/40"
@@ -403,7 +368,7 @@ export default function AdminPlatformConfigs() {
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-md px-2 py-0.5">
-                        Fallback from .env
+                        Not Configured
                       </span>
                     )}
                   </div>
