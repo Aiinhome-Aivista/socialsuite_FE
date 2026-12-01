@@ -1,10 +1,17 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Lock, ArrowRight, AlertCircle, X } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, AlertCircle, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { api, setToken } from "../lib/api";
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import SecurityCaptcha, { generateCaptchaCode, validateCaptcha } from "./SecurityCaptcha";
+
+function validateFullName(fullName: string): string {
+  const trimmed = fullName.trim();
+  if (!trimmed) return "Full name is required.";
+  if (trimmed.length < 2) return "Full name must be at least 2 characters.";
+  return "";
+}
 
 function validateEmail(email: string): string {
   if (!email) return "Email is required.";
@@ -44,17 +51,20 @@ export default function AuthFormCard({
 }: AuthFormCardProps) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [fullNameError, setFullNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [captchaError, setCaptchaError] = useState("");
 
+  const [fullNameTouched, setFullNameTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
@@ -87,6 +97,11 @@ export default function AuthFormCard({
     generateCaptcha();
   }, []);
 
+  function handleFullNameChange(value: string) {
+    setFullName(value);
+    if (fullNameTouched) setFullNameError(validateFullName(value));
+  }
+
   function handleEmailChange(value: string) {
     setEmail(value);
     if (emailTouched) setEmailError(validateEmail(value));
@@ -116,22 +131,25 @@ export default function AuthFormCard({
     if (e) e.preventDefault();
 
     const isRegister = mode === "register";
+    const nErr = isRegister ? validateFullName(fullName) : "";
     const eErr = validateEmail(email);
     const pErr = validatePassword(password, isRegister);
     const cpErr = isRegister ? validateConfirmPassword(password, confirmPassword) : "";
     const cErr = validateCaptcha(captchaInput, captchaCode);
 
+    setFullNameError(nErr);
     setEmailError(eErr);
     setPasswordError(pErr);
     setConfirmPasswordError(cpErr);
     setCaptchaError(cErr);
 
+    if (isRegister) setFullNameTouched(true);
     setEmailTouched(true);
     setPasswordTouched(true);
     if (isRegister) setConfirmPasswordTouched(true);
     setCaptchaTouched(true);
 
-    if (eErr || pErr || cpErr || cErr) return;
+    if (nErr || eErr || pErr || cpErr || cErr) return;
 
     setError("");
     setLoading(true);
@@ -148,10 +166,14 @@ export default function AuthFormCard({
           email,
           password,
           confirm_password: confirmPassword,
+          full_name: fullName.trim(),
           organization_name: "My Workspace",
         });
         toast.success("Workspace created successfully! Please sign in.");
         setMode("login");
+        setFullName("");
+        setFullNameError("");
+        setFullNameTouched(false);
         setPassword("");
         setConfirmPassword("");
         setConfirmPasswordError("");
@@ -252,6 +274,39 @@ export default function AuthFormCard({
     return (
       <>
         <form onSubmit={submit} className={isModal ? "space-y-2.5" : "space-y-4"}>
+          {/* Full Name Field (Register only) */}
+          {mode === "register" && (
+            <div>
+              <label className={labelClass}>
+                Full Name
+              </label>
+              <div className="relative">
+                <User
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fullNameError ? "text-red-400" : "text-gray-400"
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => handleFullNameChange(e.target.value)}
+                  onBlur={() => {
+                    setFullNameTouched(true);
+                    setFullNameError(validateFullName(fullName));
+                  }}
+                  placeholder="John Doe"
+                  className={fullNameError ? inputError : inputNormal}
+                />
+              </div>
+              {fullNameError && (
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-500">
+                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  {fullNameError}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Email Field */}
           <div>
             <label className={labelClass}>
@@ -429,11 +484,14 @@ export default function AuthFormCard({
             onClick={() => {
               setMode(mode === "login" ? "register" : "login");
               setError("");
+              setFullName("");
+              setFullNameError("");
               setEmailError("");
               setPasswordError("");
               setConfirmPassword("");
               setConfirmPasswordError("");
               setCaptchaError("");
+              setFullNameTouched(false);
               setEmailTouched(false);
               setPasswordTouched(false);
               setConfirmPasswordTouched(false);

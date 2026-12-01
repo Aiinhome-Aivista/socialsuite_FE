@@ -67,9 +67,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers,
   });
   if (!res.ok) {
-    if (res.status === 401 && !path.includes("/admin/login")) {
-      clearAdminToken();
-      window.location.href = "/admin/login";
+    const isAuthAttempt = path.startsWith("/auth/login") || path.startsWith("/auth/google");
+    if (res.status === 401 && !isAuthAttempt) {
+      clearToken();
+      if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
+        window.location.href = "/login";
+      }
     }
     const detail = await res.json().catch(() => ({}));
     throw new Error((detail as any).detail || `Request failed: ${res.status}`);
