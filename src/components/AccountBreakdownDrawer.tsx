@@ -40,6 +40,18 @@ function stripEmojis(text: string): string {
     .trim();
 }
 
+function formatChartTime(isoString?: string | null, fallback: string = ""): string {
+  if (!isoString) return fallback;
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function DeltaBadge({ value, label }: { value: number; label?: string }) {
   if (value === 0) {
     return (
@@ -68,7 +80,7 @@ export default function AccountBreakdownDrawer({
   orgId,
   onClose,
 }: AccountBreakdownDrawerProps) {
-  const [days, setDays] = useState<number>(7);
+  const [days, setDays] = useState<number>(0);
   const [breakdown, setBreakdown] = useState<any>(null);
   const [loadingBreakdown, setLoadingBreakdown] = useState(false);
   const [breakdownError, setBreakdownError] = useState<string | null>(null);
@@ -150,26 +162,19 @@ export default function AccountBreakdownDrawer({
 
   const posts: any[] = breakdown?.posts || [];
   const chartData = useMemo(() => {
-    return [...posts].reverse().map((p, idx) => {
-      const dateLabel = p.published_at
-        ? new Date(p.published_at).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-          })
-        : `Post ${idx + 1}`;
-      return {
-        label: `${dateLabel} (#${p.post_id})`,
-        views: p.impressions || 0,
-        followers: p.followers || 0,
-        likes: p.likes || 0,
-      };
-    });
+    return [...posts].reverse().map((p, idx) => ({
+      label: formatChartTime(p.published_at, `Post ${idx + 1}`),
+      followers: p.followers || 0,
+      impressions: p.impressions || 0,
+      likes: p.likes || 0,
+    }));
   }, [posts]);
 
   if (!account) return null;
 
   const accInfo = breakdown?.account || account;
   const comparison = breakdown?.comparison || null;
+  const isDrawerLoading = loadingBreakdown || loadingSuggestions;
 
   const improvementCards = [
     {
@@ -246,7 +251,11 @@ export default function AccountBreakdownDrawer({
               Posts
             </div>
             <div className="text-lg font-bold text-gray-900 mt-0.5">
-              {(accInfo.posts_count || 0).toLocaleString()}
+              {isDrawerLoading ? (
+                <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse" />
+              ) : (
+                (accInfo.posts_count || 0).toLocaleString()
+              )}
             </div>
           </div>
           <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
@@ -255,7 +264,11 @@ export default function AccountBreakdownDrawer({
               Followers
             </div>
             <div className="text-lg font-bold text-gray-900 mt-0.5">
-              {(accInfo.followers || 0).toLocaleString()}
+              {isDrawerLoading ? (
+                <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse" />
+              ) : (
+                (accInfo.followers || 0).toLocaleString()
+              )}
             </div>
           </div>
           <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
@@ -264,7 +277,11 @@ export default function AccountBreakdownDrawer({
               Impressions
             </div>
             <div className="text-lg font-bold text-gray-900 mt-0.5">
-              {(accInfo.impressions || 0).toLocaleString()}
+              {isDrawerLoading ? (
+                <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse" />
+              ) : (
+                (accInfo.impressions || 0).toLocaleString()
+              )}
             </div>
           </div>
           <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
@@ -273,14 +290,133 @@ export default function AccountBreakdownDrawer({
               Likes
             </div>
             <div className="text-lg font-bold text-gray-900 mt-0.5">
-              {(accInfo.likes || 0).toLocaleString()}
+              {isDrawerLoading ? (
+                <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse" />
+              ) : (
+                (accInfo.likes || 0).toLocaleString()
+              )}
             </div>
           </div>
         </div>
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto thin-scrollbar px-6 py-6 space-y-8">
-          {/* Section 1: Suggestion Overview vs Previous Post */}
+          {isDrawerLoading ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <RefreshCw className="w-9 h-9 text-indigo-600 animate-spin mb-3" />
+              <p className="text-sm font-semibold text-gray-800">
+                Loading account breakdown, charts &amp; insights...
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                Everything will appear automatically once all data is ready.
+              </p>
+            </div>
+          ) : (
+            <>
+          {/* Section 1 (Top): Line Chart (Time vs Followers, Impressions, Likes) */}
+          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">
+                  Followers, Impressions &amp; Likes Over Time
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Per-post performance across {days === 7 ? "the last 7 days" : "all days"}
+                </p>
+              </div>
+              <div className="inline-flex rounded-lg bg-gray-100 p-0.5 border border-gray-200/70">
+                <button
+                  type="button"
+                  onClick={() => setDays(0)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    days === 0
+                      ? "bg-white text-indigo-700 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  All days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDays(7)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    days === 7
+                      ? "bg-white text-indigo-700 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  Last 7 days
+                </button>
+              </div>
+            </div>
+
+            {loadingBreakdown ? (
+              <div className="h-56 bg-gray-50 rounded-xl animate-pulse" />
+            ) : chartData.length === 0 ? (
+              <div className="h-44 flex items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/50 text-xs text-gray-500">
+                No published posts in {days === 7 ? "the last 7 days" : "this account"} to plot yet.
+              </div>
+            ) : (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 8, right: 12, left: 10, bottom: 16 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 10, fill: "#64748b" }}
+                      tickLine={false}
+                      axisLine={{ stroke: "#e2e8f0" }}
+                      label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#64748b" }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: "#64748b" }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={48}
+                      label={{ value: "Followers / Impressions / Likes", angle: -90, position: "insideLeft", fontSize: 10, fill: "#64748b", style: { textAnchor: "middle" } }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "12px",
+                        borderColor: "#e2e8f0",
+                        fontSize: "12px",
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
+                    <Line
+                      type="monotone"
+                      dataKey="followers"
+                      name="Followers"
+                      stroke="#2563eb"
+                      strokeWidth={2.25}
+                      dot={{ r: 3.5 }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="impressions"
+                      name="Impressions"
+                      stroke="#d97706"
+                      strokeWidth={2.25}
+                      dot={{ r: 3.5 }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="likes"
+                      name="Likes"
+                      stroke="#db2777"
+                      strokeWidth={2.25}
+                      dot={{ r: 3.5 }}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+
+          {/* Section 2: Suggestion Overview vs Previous Post */}
           <section className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/50 via-white to-purple-50/40 p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
@@ -379,107 +515,6 @@ export default function AccountBreakdownDrawer({
               <p className="text-xs text-gray-500 py-2">
                 Unable to load suggestions right now. Click Refresh to try again.
               </p>
-            )}
-          </section>
-
-          {/* Section 2: Line Chart (Views, Posts & Followers) */}
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900">
-                  Views, Posts &amp; Followers Trend
-                </h3>
-                <p className="text-xs text-gray-500">
-                  Per-post performance across {days === 7 ? "the last 7 days" : "all published posts"}
-                </p>
-              </div>
-              <div className="inline-flex rounded-lg bg-gray-100 p-0.5 border border-gray-200/70">
-                <button
-                  type="button"
-                  onClick={() => setDays(7)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                    days === 7
-                      ? "bg-white text-indigo-700 shadow-sm"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
-                >
-                  Last 7 days
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDays(0)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                    days === 0
-                      ? "bg-white text-indigo-700 shadow-sm"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
-                >
-                  All posts
-                </button>
-              </div>
-            </div>
-
-            {loadingBreakdown ? (
-              <div className="h-56 bg-gray-50 rounded-xl animate-pulse" />
-            ) : chartData.length === 0 ? (
-              <div className="h-44 flex items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/50 text-xs text-gray-500">
-                No published posts in {days === 7 ? "the last 7 days" : "this account"} to plot yet.
-              </div>
-            ) : (
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 11, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#e2e8f0" }}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 11, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                      width={44}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "12px",
-                        borderColor: "#e2e8f0",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "12px" }} />
-                    <Line
-                      type="monotone"
-                      dataKey="views"
-                      name="Views (Impressions)"
-                      stroke="#d97706"
-                      strokeWidth={2.25}
-                      dot={{ r: 3.5 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="followers"
-                      name="Followers"
-                      stroke="#2563eb"
-                      strokeWidth={2.25}
-                      dot={{ r: 3.5 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="likes"
-                      name="Likes"
-                      stroke="#db2777"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
             )}
           </section>
 
@@ -669,37 +704,31 @@ export default function AccountBreakdownDrawer({
                         const prevPost = trendData?.previous_post;
                         const postChartPoints =
                           historyPoints.length >= 2
-                            ? historyPoints.map((h) => ({
-                                label: new Date(h.captured_at).toLocaleDateString(undefined, {
-                                  month: "short",
-                                  day: "numeric",
-                                }),
-                                views: h.impressions || 0,
+                            ? historyPoints.map((h, hIdx) => ({
+                                label: formatChartTime(h.captured_at, `Snap ${hIdx + 1}`),
                                 followers: h.followers || 0,
+                                impressions: h.impressions || 0,
                                 likes: h.likes || 0,
                               }))
                             : prevPost
                             ? [
                                 {
-                                  label: `Prev (#${prevPost.post_id})`,
-                                  views: prevPost.impressions || 0,
+                                  label: formatChartTime(prevPost.published_at, `Prev (#${prevPost.post_id})`),
                                   followers: prevPost.followers || 0,
+                                  impressions: prevPost.impressions || 0,
                                   likes: prevPost.likes || 0,
                                 },
                                 {
-                                  label: `This Post (#${post.post_id})`,
-                                  views: post.impressions || 0,
+                                  label: formatChartTime(post.published_at, `This (#${post.post_id})`),
                                   followers: post.followers || 0,
+                                  impressions: post.impressions || 0,
                                   likes: post.likes || 0,
                                 },
                               ]
-                            : historyPoints.map((h) => ({
-                                label: new Date(h.captured_at).toLocaleDateString(undefined, {
-                                  month: "short",
-                                  day: "numeric",
-                                }),
-                                views: h.impressions || 0,
+                            : historyPoints.map((h, hIdx) => ({
+                                label: formatChartTime(h.captured_at, `Snap ${hIdx + 1}`),
                                 followers: h.followers || 0,
+                                impressions: h.impressions || 0,
                                 likes: h.likes || 0,
                               }));
 
@@ -733,11 +762,11 @@ export default function AccountBreakdownDrawer({
                                         : "Initial snapshot"}
                                     </span>
                                   </div>
-                                  <div className="h-44 w-full bg-white rounded-xl p-2 border border-gray-100">
+                                  <div className="h-48 w-full bg-white rounded-xl p-2 border border-gray-100">
                                     <ResponsiveContainer width="100%" height="100%">
                                       <LineChart
                                         data={postChartPoints}
-                                        margin={{ top: 6, right: 10, left: 0, bottom: 2 }}
+                                        margin={{ top: 6, right: 10, left: 10, bottom: 16 }}
                                       >
                                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                                         <XAxis
@@ -745,12 +774,14 @@ export default function AccountBreakdownDrawer({
                                           tick={{ fontSize: 10, fill: "#64748b" }}
                                           tickLine={false}
                                           axisLine={{ stroke: "#e2e8f0" }}
+                                          label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#64748b" }}
                                         />
                                         <YAxis
                                           tick={{ fontSize: 10, fill: "#64748b" }}
                                           tickLine={false}
                                           axisLine={false}
-                                          width={38}
+                                          width={46}
+                                          label={{ value: "Followers / Impressions / Likes", angle: -90, position: "insideLeft", fontSize: 9, fill: "#64748b", style: { textAnchor: "middle" } }}
                                         />
                                         <Tooltip
                                           contentStyle={{
@@ -759,20 +790,20 @@ export default function AccountBreakdownDrawer({
                                             fontSize: "11px",
                                           }}
                                         />
-                                        <Legend wrapperStyle={{ fontSize: "11px" }} />
-                                        <Line
-                                          type="monotone"
-                                          dataKey="views"
-                                          name="Views"
-                                          stroke="#d97706"
-                                          strokeWidth={2}
-                                          dot={{ r: 3 }}
-                                        />
+                                        <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
                                         <Line
                                           type="monotone"
                                           dataKey="followers"
                                           name="Followers"
                                           stroke="#2563eb"
+                                          strokeWidth={2}
+                                          dot={{ r: 3 }}
+                                        />
+                                        <Line
+                                          type="monotone"
+                                          dataKey="impressions"
+                                          name="Impressions"
+                                          stroke="#d97706"
                                           strokeWidth={2}
                                           dot={{ r: 3 }}
                                         />
@@ -884,6 +915,8 @@ export default function AccountBreakdownDrawer({
               </div>
             )}
           </section>
+            </>
+          )}
         </div>
       </div>
     </div>,
