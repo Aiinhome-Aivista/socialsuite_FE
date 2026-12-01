@@ -14,7 +14,6 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   Calendar,
   ExternalLink,
 } from "lucide-react";

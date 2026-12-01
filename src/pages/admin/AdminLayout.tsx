@@ -6,8 +6,7 @@ import {
   Send,
   Plug,
   LogOut,
-  ShieldCheck,
-  ExternalLink,
+   ExternalLink,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
@@ -93,9 +92,7 @@ export default function AdminLayout() {
         {/* Brand Header (Clean, no redundant toggle icon) */}
         <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <Link to="/admin" className="flex items-center gap-3 overflow-hidden" title="Social Suite Admin">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200 shrink-0">
-              <ShieldCheck size={20} />
-            </div>
+               <img src="/favicon.png" alt="SocialSuite" className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
             {!collapsed && (
               <div className="overflow-hidden">
                 <span className="text-base font-bold text-neutral-900 tracking-tight block truncate">

@@ -27,9 +27,9 @@ export default function Layout() {
       {/* Sidebar */}
       <aside className="flex w-64 flex-col border-r border-neutral-200 bg-white p-4 shrink-0 shadow-sm z-10">
         <div className="mb-8 px-2 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200">
-            S
-          </div>
+          
+             <img src="/favicon.png" alt="SocialSuite" className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
+          
           <span className="text-xl font-bold text-neutral-900 tracking-tight">Social Suite</span>
         </div>
         

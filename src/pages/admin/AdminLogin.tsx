@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ShieldCheck, Mail, Lock, ArrowRight, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
+import { Mail, Lock, ArrowRight, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi, setAdminToken } from "../../lib/api";
 
@@ -52,9 +52,8 @@ export default function AdminLogin() {
       <div className="w-full max-w-md relative z-10">
         {/* Brand / Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white shadow-xl shadow-indigo-500/25 mb-4">
-            <ShieldCheck size={32} />
-          </div>
+           <img src="/favicon.png" alt="SocialSuite" className="inline-flex mb-4 h-14 w-14 items-center justify-center rounded-2xl shadow-lg shadow-indigo-500/30 object-cover" />
+
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Admin Portal</h1>
           <p className="text-sm text-neutral-500 mt-1">
             Social Suite platform management & system controls

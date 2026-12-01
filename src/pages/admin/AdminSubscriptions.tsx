@@ -5,7 +5,6 @@ import {
   Check,
   Clock,
   Layers,
-  ShieldCheck,
   Zap,
   ArrowRight,
   TrendingUp,

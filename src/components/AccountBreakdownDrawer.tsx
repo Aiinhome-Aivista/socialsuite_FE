@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  X, Users, Eye, Heart, Sparkles, TrendingUp, TrendingDown,
+  X, Users, Eye, Heart, TrendingUp, TrendingDown,
   RefreshCw, ExternalLink, Image as ImageIcon, Calendar, ArrowUpRight, Lightbulb, Send,
   BarChart2, ChevronDown, ChevronUp
 } from "lucide-react";
@@ -284,7 +284,7 @@ export default function AccountBreakdownDrawer({
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-indigo-600 text-white shadow-sm">
-                  <Sparkles className="w-4 h-4" />
+                  <img src="/favicon.png" alt="Social Suite" className="w-4 h-4 rounded-sm object-cover" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">

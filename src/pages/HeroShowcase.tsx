@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Star, Sparkles, TrendingUp, Heart, MessageCircle, Facebook, Twitter, Instagram, Linkedin, Timer, Pin, BarChart2, ThumbsUp, MessageSquare, Share2 } from "lucide-react";
+import { Star, TrendingUp, Heart, MessageCircle, Facebook, Twitter, Instagram, Linkedin, Timer, Pin, BarChart2, ThumbsUp, MessageSquare, Share2 } from "lucide-react";
 import humanHandPhone from "../human_hand_phone.png";
 
 const PinterestIcon = ({ className }: { className?: string }) => (
@@ -203,7 +203,7 @@ const SCREENS = [
               <div className="flex flex-col">
                 <div className="flex items-center gap-0.5">
                   <span className="text-[9.5px] font-bold leading-none">Marcus Chen</span>
-                  <Sparkles className="h-3 w-3 text-sky-400 fill-sky-400" />
+                  <img src="/favicon.png" alt="" className="h-3 w-3 rounded-sm object-cover" />
                 </div>
                 <span className="text-[8.5px] text-gray-500 leading-none">@marcus_codes</span>
               </div>

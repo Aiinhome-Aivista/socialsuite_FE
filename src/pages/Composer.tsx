@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
-import { Sparkles, Image as ImageIcon, Calendar, Send, CheckCircle, Bot, Type, Hash, UploadCloud, X, LayoutTemplate } from "lucide-react";
+import { Image as ImageIcon, Calendar, Send, CheckCircle, Bot, Type, Hash, UploadCloud, X, LayoutTemplate } from "lucide-react";
 
 const PLATFORMS = ["instagram", "facebook", "linkedin", "x", "youtube", "pinterest"];
 
@@ -161,7 +161,7 @@ export default function Composer() {
                      {loading ? (
                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                      ) : (
-                       <Sparkles className="h-4 w-4" />
+                       <img src="/favicon.png" alt="" className="h-4 w-4 rounded-sm object-cover" />
                      )}
                      <span className="relative z-10">{loading ? "Generating" : "Generate"}</span>
                    </button>

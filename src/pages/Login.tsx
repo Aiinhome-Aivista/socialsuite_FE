@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Sparkles, Mail, Lock, Building, ArrowRight, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { Mail, Lock, Building, ArrowRight, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { api, setToken } from "../lib/api";
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
@@ -171,9 +171,7 @@ export default function Login() {
 
         <div className="w-full max-w-md relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
           <div className="text-center mb-8 flex flex-col items-center">
-            <div className="p-3 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl shadow-lg shadow-indigo-500/30 mb-4 inline-flex">
-              <Sparkles className="h-8 w-8 text-white" />
-            </div>
+            <img src="/favicon.png" alt="SocialSuite" className="h-14 w-14 rounded-2xl shadow-lg shadow-indigo-500/30 mb-4 object-cover" />
             <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">SocialSuite</h1>
             <p className="mt-2 text-sm text-gray-500 font-medium">
               {mode === "login" ? "Welcome back! Please enter your details." : "Create your workspace and get started."}

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Sparkles as SparklesIcon, Plug, ArrowRight } from "lucide-react";
+import { Plug, ArrowRight } from "lucide-react";
 
 /**
  * WhySection
@@ -33,7 +33,7 @@ const COLUMNS = [
     body: "SocialSuite started as a side project and is now trusted by teams worldwide. Thousands of brands use it daily to post, track, and out-perform their competitors on social media.",
   },
   {
-    icon: <SparklesIcon className="h-12 w-12 text-gray-900" strokeWidth={1.5} />,
+    icon: <img src="/favicon.png" alt="SocialSuite" className="h-12 w-12 rounded-xl object-cover" />,
     title: "The ultimate AI for social media",
     body: "SocialSuite helps you speed up every part of social media management — writing, posting, messaging, and analytics. Our AI was designed by social pros for social pros.",
   },

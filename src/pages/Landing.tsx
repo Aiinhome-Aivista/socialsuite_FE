@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, ArrowRight, Activity, Globe, Zap, Sun, Moon, Calendar, PieChart } from "lucide-react";
+import { ArrowRight, Activity, Globe, Zap, Sun, Moon, Calendar, PieChart } from "lucide-react";
 import { getToken } from "../lib/api";
 import HeroShowcase from "./HeroShowcase"; 
 import WorkflowSection from "./Workflowsection";
@@ -134,9 +134,7 @@ export default function Landing() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-neutral-50/80 backdrop-blur-md shadow-none animate-in fade-in slide-in-from-top-4 duration-500">
         <div className="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/30">
-              <Sparkles className="h-6 w-6 text-white" />
-            </div>
+            <img src="/favicon.png" alt="SocialSuite" className="h-10 w-10 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
             <span className="text-xl font-extrabold tracking-tight text-gray-900">SocialSuite</span>
           </div>
           <div className="flex items-center gap-5">
@@ -239,7 +237,7 @@ export default function Landing() {
               style={{ transitionDelay: "250ms" }}
             >
               <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                <Sparkles className="h-6 w-6" />
+                <img src="/favicon.png" alt="SocialSuite" className="h-6 w-6 rounded-md object-cover" />
               </div>
               <h3 className="text-base font-bold text-gray-900 mb-2">AI-Powered Creation</h3>
               <p className="text-sm text-gray-500 font-medium leading-relaxed mb-4">

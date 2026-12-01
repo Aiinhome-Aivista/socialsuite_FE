@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 import { getToken } from "../lib/api";
 import Footer from "./Footer";
 
@@ -30,9 +30,7 @@ export default function LegalPageLayout({
       <nav className="fixed top-0 left-0 right-0 z-50 bg-neutral-50/80 backdrop-blur-md border-b border-gray-200/60">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="p-2 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/30">
-              <Sparkles className="h-6 w-6 text-white" />
-            </div>
+            <img src="/favicon.png" alt="SocialSuite" className="h-10 w-10 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
             <span className="text-xl font-extrabold tracking-tight text-gray-900">SocialSuite</span>
           </Link>
           <div className="flex items-center gap-5">

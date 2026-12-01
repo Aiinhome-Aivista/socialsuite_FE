@@ -13,7 +13,6 @@ import {
   EyeOff,
   Zap,
   Check,
-  ShieldCheck,
   Clock,
   ArrowRight,
   Trash2,
