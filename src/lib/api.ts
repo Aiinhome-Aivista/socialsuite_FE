@@ -184,6 +184,11 @@ export const adminApi = {
       body: JSON.stringify(data),
     }),
   me: () => adminRequest<any>("/admin/me"),
+  changePassword: (data: { current_password: string; new_password: string }) =>
+    adminRequest<{ message: string }>("/admin/change-password", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   health: async (): Promise<{ api: boolean; database: boolean }> => {
     const token = getAdminToken();
     const controller = new AbortController();

@@ -6,14 +6,19 @@ import {
   Send,
   Plug,
   LogOut,
-   ExternalLink,
+  ExternalLink,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
   CreditCard,
   Cpu,
   KeyRound,
+  Eye,
+  EyeOff,
+  X,
+  Lock,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { getAdminToken, clearAdminToken, adminApi } from "../../lib/api";
 import AdminLoader from "./AdminLoader";
 
@@ -65,6 +70,16 @@ export default function AdminLayout() {
     return localStorage.getItem("admin_sidebar_collapsed") === "true";
   });
 
+  // Change password modal state
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState("");
+
   useEffect(() => {
     if (!token) return;
     adminApi
@@ -112,6 +127,49 @@ export default function AdminLayout() {
     };
   }, [token]);
 
+  function openChangePasswordModal() {
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowCurrentPw(false);
+    setShowNewPw(false);
+    setPwError("");
+    setPwModalOpen(true);
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwError("");
+    if (!currentPassword) {
+      setPwError("Please enter your current password.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPwError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError("New password and confirm password do not match.");
+      return;
+    }
+
+    setPwSaving(true);
+    try {
+      const res = await adminApi.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      toast.success(res.message || "Admin password updated successfully.");
+      setPwModalOpen(false);
+    } catch (err: any) {
+      const msg = err?.message || "Failed to update password.";
+      setPwError(msg);
+      toast.error(msg);
+    } finally {
+      setPwSaving(false);
+    }
+  }
+
   function toggleSidebar() {
     setCollapsed((prev) => {
       const next = !prev;
@@ -150,14 +208,13 @@ export default function AdminLayout() {
     <div className="flex h-screen w-full overflow-hidden bg-neutral-50 font-sans text-neutral-900">
       {/* Sidebar */}
       <aside
-        className={`flex flex-col border-r border-neutral-200 bg-white shrink-0 shadow-sm z-20 transition-all duration-300 ease-in-out ${
-          collapsed ? "w-20 p-3" : "w-64 p-4"
-        }`}
+        className={`flex flex-col border-r border-neutral-200 bg-white shrink-0 shadow-sm z-20 transition-all duration-300 ease-in-out ${collapsed ? "w-20 p-3" : "w-64 p-4"
+          }`}
       >
         {/* Brand Header (Clean, no redundant toggle icon) */}
         <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <Link to="/admin" className="flex items-center gap-3 overflow-hidden" title="Social Suite Admin">
-               <img src="/favicon.png" alt="SocialSuite" className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
+            <img src="/favicon.png" alt="SocialSuite" className="h-9 w-9 rounded-xl shadow-lg shadow-indigo-500/30 object-cover" />
             {!collapsed && (
               <div className="overflow-hidden">
                 <span className="text-base font-bold text-neutral-900 tracking-tight block truncate">
@@ -190,22 +247,19 @@ export default function AdminLayout() {
                 key={to}
                 to={to}
                 title={collapsed ? label : undefined}
-                className={`group flex items-center rounded-xl transition-all duration-200 ${
-                  collapsed
-                    ? "justify-center p-3"
-                    : "justify-between px-3.5 py-2.5"
-                } ${
-                  isActive
+                className={`group flex items-center rounded-xl transition-all duration-200 ${collapsed
+                  ? "justify-center p-3"
+                  : "justify-between px-3.5 py-2.5"
+                  } ${isActive
                     ? "bg-indigo-50 text-indigo-700 shadow-sm font-semibold"
                     : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon
                     size={20}
-                    className={`shrink-0 transition-colors ${
-                      isActive ? "text-indigo-600" : "text-neutral-400 group-hover:text-neutral-600"
-                    }`}
+                    className={`shrink-0 transition-colors ${isActive ? "text-indigo-600" : "text-neutral-400 group-hover:text-neutral-600"
+                      }`}
                   />
                   {!collapsed && <span className="text-sm font-medium">{label}</span>}
                 </div>
@@ -225,9 +279,8 @@ export default function AdminLayout() {
             target="_blank"
             rel="noreferrer"
             title="Open Main App (Client View)"
-            className={`flex items-center rounded-xl text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors ${
-              collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2 text-xs font-semibold"
-            }`}
+            className={`flex items-center rounded-xl text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors ${collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2 text-xs font-semibold"
+              }`}
           >
             <span className="flex items-center gap-2">
               <ExternalLink size={16} className="text-neutral-400 shrink-0" />
@@ -248,7 +301,7 @@ export default function AdminLayout() {
           >
             <div className="flex items-center gap-2.5 overflow-hidden" title={adminUser?.email || "Administrator"}>
               <div className="h-8 w-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm shadow-indigo-200">
-                A
+                {(adminUser?.full_name || "A").charAt(0).toUpperCase()}
               </div>
               {!collapsed && (
                 <div className="overflow-hidden">
@@ -263,23 +316,43 @@ export default function AdminLayout() {
             </div>
 
             {!collapsed && (
-              <button
-                onClick={() => {
-                  clearAdminToken();
-                  navigate("/admin/login");
-                }}
-                title="Sign Out"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-              >
-                <LogOut size={16} />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={openChangePasswordModal}
+                  title="Change Password"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                >
+                  <KeyRound size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAdminToken();
+                    navigate("/admin/login");
+                  }}
+                  title="Sign Out"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <LogOut size={16} />
+                </button>
+              </div>
             )}
           </div>
 
-          {/* Collapsed Sign Out Button */}
+          {/* Collapsed Action Buttons */}
           {collapsed && (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-1">
               <button
+                type="button"
+                onClick={openChangePasswordModal}
+                title="Change Password"
+                className="p-2 rounded-xl text-neutral-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+              >
+                <KeyRound size={16} />
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   clearAdminToken();
                   navigate("/admin/login");
@@ -330,6 +403,125 @@ export default function AdminLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Change Admin Password Modal */}
+      {pwModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 backdrop-blur-xs p-4"
+          onClick={() => !pwSaving && setPwModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white border border-neutral-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-100 bg-neutral-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+                  <Lock size={17} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-neutral-900">Change Admin Password</h3>
+                  <p className="text-[11px] text-neutral-500">
+                    {adminUser?.email || "admin@socialsuite.com"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPwModalOpen(false)}
+                disabled={pwSaving}
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+              {pwError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+                  {pwError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPw ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    autoFocus
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPw((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700"
+                  >
+                    {showCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPw ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPw((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700"
+                  >
+                    {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  Confirm New Password
+                </label>
+                <input
+                  type={showNewPw ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPwModalOpen(false)}
+                  disabled={pwSaving}
+                  className="px-4 py-2 rounded-xl border border-neutral-200 text-xs font-semibold text-neutral-600 hover:bg-neutral-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {pwSaving ? "Updating..." : "Update Password"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
