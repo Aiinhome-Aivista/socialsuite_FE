@@ -109,22 +109,24 @@ export default function Layout() {
           </div> */}
         </header>
 
-        {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto bg-neutral-50/50 p-8 custom-scrollbar relative z-0">
-          <div className="mx-auto max-w-7xl h-full">
-            <Outlet />
+        {/* Scrollable Content + Footer */}
+        <main className="flex-1 overflow-y-auto bg-neutral-50/50 custom-scrollbar relative z-0 flex flex-col">
+          <div className="flex-1 p-8">
+            <div className="mx-auto max-w-7xl">
+              <Outlet />
+            </div>
           </div>
-        </main>
 
-        {/* Footer */}
-        <footer className="flex h-14 shrink-0 items-center justify-between border-t border-neutral-200 bg-white px-8 text-sm text-neutral-500 z-10">
-          <p className="font-medium">&copy; {new Date().getFullYear()} Social Suite. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <a href="/privacy-policy" className="hover:text-indigo-600 transition-colors">Privacy Policy</a>
-            <a href="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</a>
-            <a href="/cookie-policy" className="hover:text-indigo-600 transition-colors">Cookie Policy</a>
-          </div>
-        </footer>
+          {/* Footer */}
+          <footer className="flex h-14 shrink-0 items-center justify-between border-t border-neutral-200 bg-white px-8 text-sm text-neutral-500">
+            <p className="font-medium">&copy; {new Date().getFullYear()} Social Suite. All rights reserved.</p>
+            <div className="flex items-center gap-6">
+              <a href="/privacy-policy" className="hover:text-indigo-600 transition-colors">Privacy Policy</a>
+              <a href="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</a>
+              <a href="/cookie-policy" className="hover:text-indigo-600 transition-colors">Cookie Policy</a>
+            </div>
+          </footer>
+        </main>
       </div>
     </div>
   );
