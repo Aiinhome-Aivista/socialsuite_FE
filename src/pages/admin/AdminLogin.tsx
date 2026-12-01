@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock, ArrowRight, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi, setAdminToken } from "../../lib/api";
+import SecurityCaptcha, { generateCaptchaCode, validateCaptcha } from "../../components/SecurityCaptcha";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -11,14 +12,41 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [captchaCode, setCaptchaCode] = useState("");
+  const [captchaInput, setCaptchaInput] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
+  const [captchaTouched, setCaptchaTouched] = useState(false);
+
+  function generateCaptcha() {
+    setCaptchaCode(generateCaptchaCode());
+    setCaptchaInput("");
+    setCaptchaError("");
+    setCaptchaTouched(false);
+  }
+
+  useEffect(() => {
+    generateCaptcha();
+  }, []);
+
+  function handleCaptchaChange(value: string) {
+    setCaptchaInput(value);
+    if (captchaTouched) setCaptchaError(validateCaptcha(value, captchaCode));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    const cErr = validateCaptcha(captchaInput, captchaCode);
+    setCaptchaError(cErr);
+    setCaptchaTouched(true);
 
     if (!email.trim() || !password) {
       setError("Please provide both email and password.");
       return;
     }
+
+    if (cErr) return;
 
     setLoading(true);
     try {
@@ -30,6 +58,7 @@ export default function AdminLogin() {
       const msg = err.message || "Failed to log in as admin.";
       setError(msg);
       toast.error(msg);
+      generateCaptcha();
     } finally {
       setLoading(false);
     }
@@ -104,6 +133,21 @@ export default function AdminLogin() {
               </div>
             </div>
 
+            <SecurityCaptcha
+              code={captchaCode}
+              value={captchaInput}
+              error={captchaError}
+              onChange={handleCaptchaChange}
+              onBlur={() => {
+                setCaptchaTouched(true);
+                setCaptchaError(validateCaptcha(captchaInput, captchaCode));
+              }}
+              onRefresh={generateCaptcha}
+              labelClassName="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1.5"
+              inputNormalClassName="w-full pl-10 pr-4 py-3 bg-neutral-50/70 border border-neutral-200 rounded-xl text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/10 transition-all text-sm font-medium"
+              inputErrorClassName="w-full pl-10 pr-4 py-3 bg-neutral-50/70 border-2 border-red-400 rounded-xl text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-red-500 focus:ring-4 focus:ring-red-500/10 transition-all text-sm font-medium"
+            />
+
             <button
               type="submit"
               disabled={loading}
@@ -131,11 +175,6 @@ export default function AdminLogin() {
               ← Standard Client Login
             </Link>
           </div>
-        </div>
-
-        {/* Note on default credentials */}
-        <div className="mt-6 text-center text-xs text-neutral-600 bg-white/70 backdrop-blur-md p-3.5 rounded-2xl border border-neutral-200/80 shadow-sm">
-          Default Admin: <span className="text-neutral-900 font-mono font-semibold">admin@socialsuite.com</span> | Password: <span className="text-neutral-900 font-mono font-semibold">Admin@12345</span>
         </div>
       </div>
     </div>
