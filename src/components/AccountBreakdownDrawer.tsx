@@ -52,6 +52,19 @@ function formatChartTime(isoString?: string | null, fallback: string = ""): stri
   });
 }
 
+function DiamondDot({ cx, cy, fill }: { cx?: number; cy?: number; fill: string }) {
+  if (cx == null || cy == null) return null;
+  const r = 3.5;
+  return (
+    <polygon
+      points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+      fill={fill}
+      stroke={fill}
+      strokeWidth={1}
+    />
+  );
+}
+
 function DeltaBadge({ value, label }: { value: number; label?: string }) {
   if (value === 0) {
     return (
@@ -81,6 +94,7 @@ export default function AccountBreakdownDrawer({
   onClose,
 }: AccountBreakdownDrawerProps) {
   const [days, setDays] = useState<number>(0);
+  const [chartMetric, setChartMetric] = useState<"all" | "followers" | "impressions" | "likes">("all");
   const [breakdown, setBreakdown] = useState<any>(null);
   const [loadingBreakdown, setLoadingBreakdown] = useState(false);
   const [breakdownError, setBreakdownError] = useState<string | null>(null);
@@ -164,7 +178,8 @@ export default function AccountBreakdownDrawer({
   const chartData = useMemo(() => {
     return [...posts].reverse().map((p, idx) => ({
       label: formatChartTime(p.published_at, `Post ${idx + 1}`),
-      followers: p.followers || 0,
+      followers: p.followers_gained ?? 0,
+      totalFollowers: p.followers || 0,
       impressions: p.impressions || 0,
       likes: p.likes || 0,
     }));
@@ -261,7 +276,7 @@ export default function AccountBreakdownDrawer({
           <div className="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
               <Users className="w-3.5 h-3.5 text-blue-500" />
-              Followers
+              Total Followers
             </div>
             <div className="text-lg font-bold text-gray-900 mt-0.5">
               {isDrawerLoading ? (
@@ -357,61 +372,133 @@ export default function AccountBreakdownDrawer({
                 No published posts in {days === 7 ? "the last 7 days" : "this account"} to plot yet.
               </div>
             ) : (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 8, right: 12, left: 10, bottom: 16 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 10, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#e2e8f0" }}
-                      label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#64748b" }}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 10, fill: "#64748b" }}
-                      tickLine={false}
-                      axisLine={false}
-                      width={48}
-                      label={{ value: "Followers / Impressions / Likes", angle: -90, position: "insideLeft", fontSize: 10, fill: "#64748b", style: { textAnchor: "middle" } }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "12px",
-                        borderColor: "#e2e8f0",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                    <Line
-                      type="monotone"
-                      dataKey="followers"
-                      name="Followers"
-                      stroke="#2563eb"
-                      strokeWidth={2.25}
-                      dot={{ r: 3.5 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="impressions"
-                      name="Impressions"
-                      stroke="#d97706"
-                      strokeWidth={2.25}
-                      dot={{ r: 3.5 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="likes"
-                      name="Likes"
-                      stroke="#db2777"
-                      strokeWidth={2.25}
-                      dot={{ r: 3.5 }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: "all", label: "All Curves" },
+                    { id: "followers", label: "Followers" },
+                    { id: "impressions", label: "Impressions" },
+                    { id: "likes", label: "Likes" },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setChartMetric(m.id as any)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                        chartMetric === m.id
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                          : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData} margin={{ top: 12, right: 16, left: 10, bottom: 16 }}>
+                      <CartesianGrid horizontal={true} vertical={false} stroke="#e5e7eb" strokeWidth={1} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 10, fill: "#374151" }}
+                        tickLine={{ stroke: "#9ca3af" }}
+                        axisLine={{ stroke: "#9ca3af" }}
+                        label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#4b5563" }}
+                      />
+                      <YAxis
+                        yAxisId="left"
+                        domain={["auto", "auto"]}
+                        tick={{ fontSize: 10, fill: "#374151" }}
+                        tickLine={false}
+                        axisLine={false}
+                        width={46}
+                        label={{
+                          value:
+                            chartMetric === "all"
+                              ? "Impressions / Followers / Likes"
+                              : chartMetric.charAt(0).toUpperCase() + chartMetric.slice(1),
+                          angle: -90,
+                          position: "insideLeft",
+                          fontSize: 10,
+                          fill: "#4b5563",
+                          style: { textAnchor: "middle" },
+                        }}
+                      />
+                      {chartMetric === "all" && (
+                        <YAxis
+                          yAxisId="right"
+                          orientation="right"
+                          domain={["auto", "auto"]}
+                          tick={{ fontSize: 10, fill: "#374151" }}
+                          tickLine={false}
+                          axisLine={false}
+                          width={38}
+                        />
+                      )}
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "10px",
+                          borderColor: "#e5e7eb",
+                          fontSize: "12px",
+                        }}
+                        formatter={(value: any, name: any, props: any) => {
+                          if (name === "Followers Gained") {
+                            const total = props?.payload?.totalFollowers ?? 0;
+                            const num = Number(value || 0);
+                            const signed = num > 0 ? `+${num.toLocaleString()}` : num.toLocaleString();
+                            return [`${signed} (Total: ${total.toLocaleString()})`, name];
+                          }
+                          return [Number(value || 0).toLocaleString(), name];
+                        }}
+                      />
+                      <Legend
+                        verticalAlign="top"
+                        align="center"
+                        wrapperStyle={{
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          paddingBottom: "10px",
+                        }}
+                      />
+                      {(chartMetric === "all" || chartMetric === "impressions") && (
+                        <Line
+                          yAxisId="left"
+                          type="linear"
+                          dataKey="impressions"
+                          name="Impressions"
+                          stroke="#f97316"
+                          strokeWidth={1.75}
+                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#f97316" />}
+                          activeDot={{ r: 5, fill: "#f97316", stroke: "#fff", strokeWidth: 1.5 }}
+                        />
+                      )}
+                      {(chartMetric === "all" || chartMetric === "followers") && (
+                        <Line
+                          yAxisId={chartMetric === "all" ? "right" : "left"}
+                          type="linear"
+                          dataKey="followers"
+                          name="Followers Gained"
+                          stroke="#0f3b5f"
+                          strokeWidth={1.75}
+                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#0f3b5f" />}
+                          activeDot={{ r: 5, fill: "#0f3b5f", stroke: "#fff", strokeWidth: 1.5 }}
+                        />
+                      )}
+                      {(chartMetric === "all" || chartMetric === "likes") && (
+                        <Line
+                          yAxisId={chartMetric === "all" ? "right" : "left"}
+                          type="linear"
+                          dataKey="likes"
+                          name="Likes"
+                          stroke="#db2777"
+                          strokeWidth={1.75}
+                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#db2777" />}
+                          activeDot={{ r: 5, fill: "#db2777", stroke: "#fff", strokeWidth: 1.5 }}
+                        />
+                      )}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
           </section>
@@ -766,54 +853,75 @@ export default function AccountBreakdownDrawer({
                                     <ResponsiveContainer width="100%" height="100%">
                                       <LineChart
                                         data={postChartPoints}
-                                        margin={{ top: 6, right: 10, left: 10, bottom: 16 }}
+                                        margin={{ top: 10, right: 14, left: 10, bottom: 16 }}
                                       >
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                                        <CartesianGrid horizontal={true} vertical={false} stroke="#e5e7eb" strokeWidth={1} />
                                         <XAxis
                                           dataKey="label"
-                                          tick={{ fontSize: 10, fill: "#64748b" }}
-                                          tickLine={false}
-                                          axisLine={{ stroke: "#e2e8f0" }}
-                                          label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#64748b" }}
+                                          tick={{ fontSize: 10, fill: "#374151" }}
+                                          tickLine={{ stroke: "#9ca3af" }}
+                                          axisLine={{ stroke: "#9ca3af" }}
+                                          label={{ value: "Time", position: "insideBottom", offset: -10, fontSize: 10, fill: "#4b5563" }}
                                         />
                                         <YAxis
-                                          tick={{ fontSize: 10, fill: "#64748b" }}
+                                          yAxisId="left"
+                                          domain={["auto", "auto"]}
+                                          tick={{ fontSize: 10, fill: "#374151" }}
                                           tickLine={false}
                                           axisLine={false}
                                           width={46}
-                                          label={{ value: "Followers / Impressions / Likes", angle: -90, position: "insideLeft", fontSize: 9, fill: "#64748b", style: { textAnchor: "middle" } }}
+                                          label={{ value: "Followers / Impressions / Likes", angle: -90, position: "insideLeft", fontSize: 9, fill: "#4b5563", style: { textAnchor: "middle" } }}
+                                        />
+                                        <YAxis
+                                          yAxisId="right"
+                                          orientation="right"
+                                          domain={["auto", "auto"]}
+                                          tick={{ fontSize: 10, fill: "#374151" }}
+                                          tickLine={false}
+                                          axisLine={false}
+                                          width={34}
                                         />
                                         <Tooltip
                                           contentStyle={{
                                             borderRadius: "10px",
-                                            borderColor: "#e2e8f0",
+                                            borderColor: "#e5e7eb",
                                             fontSize: "11px",
                                           }}
                                         />
-                                        <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
-                                        <Line
-                                          type="monotone"
-                                          dataKey="followers"
-                                          name="Followers"
-                                          stroke="#2563eb"
-                                          strokeWidth={2}
-                                          dot={{ r: 3 }}
+                                        <Legend
+                                          verticalAlign="top"
+                                          align="center"
+                                          wrapperStyle={{ fontSize: "11px", fontWeight: 600, paddingBottom: "8px" }}
                                         />
                                         <Line
-                                          type="monotone"
+                                          yAxisId="left"
+                                          type="linear"
                                           dataKey="impressions"
                                           name="Impressions"
-                                          stroke="#d97706"
-                                          strokeWidth={2}
-                                          dot={{ r: 3 }}
+                                          stroke="#f97316"
+                                          strokeWidth={1.75}
+                                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#f97316" />}
+                                          activeDot={{ r: 5, fill: "#f97316", stroke: "#fff", strokeWidth: 1.5 }}
                                         />
                                         <Line
-                                          type="monotone"
+                                          yAxisId="right"
+                                          type="linear"
+                                          dataKey="followers"
+                                          name="Followers"
+                                          stroke="#0f3b5f"
+                                          strokeWidth={1.75}
+                                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#0f3b5f" />}
+                                          activeDot={{ r: 5, fill: "#0f3b5f", stroke: "#fff", strokeWidth: 1.5 }}
+                                        />
+                                        <Line
+                                          yAxisId="right"
+                                          type="linear"
                                           dataKey="likes"
                                           name="Likes"
                                           stroke="#db2777"
-                                          strokeWidth={2}
-                                          dot={{ r: 3 }}
+                                          strokeWidth={1.75}
+                                          dot={(p: any) => <DiamondDot key={p.index} cx={p.cx} cy={p.cy} fill="#db2777" />}
+                                          activeDot={{ r: 5, fill: "#db2777", stroke: "#fff", strokeWidth: 1.5 }}
                                         />
                                       </LineChart>
                                     </ResponsiveContainer>
