@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { useOrg } from "../lib/useOrg";
 import { Image as ImageIcon, Calendar, Send, CheckCircle, Bot, Type, Hash, UploadCloud, X, LayoutTemplate } from "lucide-react";
 
 const PLATFORMS = ["instagram", "facebook", "linkedin", "x", "youtube", "pinterest"];
+
+function getMinDateTimeLocal(): string {
+  const d = new Date(Date.now() + 60_000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 const platformIcons: Record<string, React.ReactNode> = {
   facebook: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>,
@@ -23,16 +30,28 @@ export default function Composer() {
   const [body, setBody] = useState("");
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [scheduledAt, setScheduledAt] = useState("");
+  const [minDateTime, setMinDateTime] = useState(getMinDateTimeLocal);
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaType, setMediaType] = useState("video");
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [msg, setMsg] = useState("");
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduledSummary, setScheduledSummary] = useState<{ date: string; count: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (orgId) api.listConnectors(orgId).then(setAccounts).catch(() => {});
   }, [orgId]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMinDateTime(getMinDateTimeLocal());
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, []);
 
   function toggle(id: number) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -74,15 +93,40 @@ export default function Composer() {
     }
   }
 
+  function resetForm() {
+    setSelected([]);
+    setBrief("");
+    setPlatform("instagram");
+    setBody("");
+    setHashtags([]);
+    setScheduledAt("");
+    setMediaUrl("");
+    setMediaType("video");
+    setUploadProgress(0);
+    setMsg("");
+    setShowScheduleModal(false);
+    setScheduledSummary(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    window.location.reload();
+  }
+
   async function save() {
-    if (!orgId) return;
+    if (!orgId || saving) return;
     if (selected.length === 0) {
       alert("Please select at least one platform to publish to!");
+      return;
+    }
+    if (scheduledAt && new Date(scheduledAt).getTime() <= Date.now()) {
+      alert("Please select a future date and time!");
       return;
     }
     const targets = accounts
       .filter((a) => selected.includes(a.id))
       .map((a) => ({ social_account_id: a.id, platform: a.platform }));
+    setSaving(true);
+    setMsg("");
     try {
       await api.createPost({
         org_id: orgId,
@@ -91,9 +135,19 @@ export default function Composer() {
         targets,
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
       });
-      setMsg(scheduledAt ? "Scheduled!" : "Draft saved.");
+      if (scheduledAt) {
+        setScheduledSummary({
+          date: new Date(scheduledAt).toLocaleString(),
+          count: targets.length,
+        });
+        setShowScheduleModal(true);
+      } else {
+        setMsg("Draft saved.");
+      }
     } catch (e: any) {
       setMsg(e.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -210,6 +264,7 @@ export default function Composer() {
             
             <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-neutral-200 bg-neutral-50 hover:bg-indigo-50/50 hover:border-indigo-300 transition-colors group">
               <input
+                ref={fileInputRef}
                 type="file"
                 accept="video/*,image/*"
                 onChange={handleFileChange}
@@ -342,7 +397,17 @@ export default function Composer() {
                 <input
                   type="datetime-local"
                   value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
+                  min={minDateTime}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && new Date(val).getTime() <= Date.now()) {
+                      const nextMin = getMinDateTimeLocal();
+                      setMinDateTime(nextMin);
+                      setScheduledAt(nextMin);
+                    } else {
+                      setScheduledAt(val);
+                    }
+                  }}
                   className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3.5 pl-11 text-sm font-medium text-neutral-800 shadow-sm outline-none transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 hover:border-neutral-300 cursor-pointer"
                 />
                 <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 pointer-events-none" />
@@ -365,17 +430,50 @@ export default function Composer() {
             </div>
             <button
               onClick={save}
-              disabled={uploading}
+              disabled={uploading || saving}
               className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-neutral-900 to-neutral-800 px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-neutral-900/20 disabled:opacity-70 disabled:hover:translate-y-0"
             >
               <div className="absolute inset-0 bg-white/10 translate-y-full transition-transform group-hover:translate-y-0"></div>
-              <span className="relative z-10">{scheduledAt ? "Schedule Post" : "Save Draft"}</span>
+              <span className="relative z-10">
+                {saving ? (scheduledAt ? "Scheduling..." : "Saving...") : (scheduledAt ? "Schedule Post" : "Save Draft")}
+              </span>
               <Send className="relative z-10 h-4 w-4" />
             </button>
           </div>
 
         </div>
       </div>
+
+      {/* Schedule Confirmation Popup Modal */}
+      {showScheduleModal &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-900/50 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl border border-neutral-100 text-center">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm">
+                <CheckCircle className="h-9 w-9" />
+              </div>
+              <h2 className="text-2xl font-extrabold text-neutral-900 tracking-tight">
+                Post Scheduled!
+              </h2>
+              <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed">
+                Your post has been scheduled for{" "}
+                <span className="font-bold text-neutral-900">{scheduledSummary?.date}</span>{" "}
+                across{" "}
+                <span className="font-bold text-indigo-600">
+                  {scheduledSummary?.count} {scheduledSummary?.count === 1 ? "account" : "accounts"}
+                </span>.
+              </p>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="mt-7 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition-all hover:from-indigo-700 hover:to-purple-700 hover:shadow-xl active:scale-[0.98]"
+              >
+                OK
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
